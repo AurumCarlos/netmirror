@@ -24,3 +24,16 @@
    ...
    fun:call_init*
 }
+
+# libpcap (on Ubuntu, built with RDMA support) lists InfiniBand devices with
+# libibverbs when a capture is created. libibverbs keeps that list in
+# process-wide caches it never frees; valgrind sees them as possibly lost.
+{
+   libibverbs-device-list-from-pcap_create
+   Memcheck:Leak
+   match-leak-kinds: possible,reachable
+   ...
+   fun:ibv_get_device_list
+   ...
+   fun:pcap_create
+}

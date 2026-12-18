@@ -231,6 +231,21 @@ static int host_in_subnet(const struct json *h, const char *sid)
 	return 0;
 }
 
+/* A remote host holding a role for a local subnet is already listed under
+   that subnet (a DNS server beyond the gateway, for example). */
+static int shown_with_subnet(const struct json *ents, const struct json *h, double minc)
+{
+	const struct json *roles = json_get_arr(h, "roles");
+	for (size_t r = 0; r < json_len(roles); r++) {
+		const struct json *x = json_at(roles, r);
+		const struct json *s = find_entity(ents, json_get_str(x, "subnet"));
+		if (s && json_get_num(x, "confidence", 0) >= minc && json_get_num(s, "confidence", 0) >= minc &&
+		    strcmp(gs(s, "location"), "remote"))
+			return 1;
+	}
+	return 0;
+}
+
 static const char *seg_of_host(const struct json *links, const char *hid)
 {
 	for (size_t i = 0; i < json_len(links); i++) {
@@ -392,6 +407,8 @@ int nm_show_text(FILE *f, const struct json *m, double minc)
 		const struct json *h = json_at(ents, k);
 		if (strcmp(gs(h, "type"), "host") || json_get_num(h, "confidence", 0) < minc ||
 		    strcmp(gs(h, "location"), "remote"))
+			continue;
+		if (shown_with_subnet(ents, h, minc))
 			continue;
 		if (!header) {
 			fputs("Remote hosts (beyond the gateway)\n", f);
