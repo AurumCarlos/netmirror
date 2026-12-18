@@ -317,8 +317,10 @@ frr() {
 		# mgmtd back-ends (ripd in FRR 10, ...) take no configuration file
 		cf=()
 		/usr/lib/frr/$dm --help 2>&1 | grep -q -- '--config_file' && cf=(-f "$d/frr.conf")
+		# pid files next to the configuration: on GitHub's Ubuntu runners
+		# (FRR 10.5) ospfd and ripd were refused theirs in /var/run/frr/<ns>
 		bg "$ns" "frr-$ns-$dm" /usr/lib/frr/$dm -N "$NM_PFX$ns" -u frr -g frr "${cf[@]}" \
-			-i "/var/run/frr/$NM_PFX$ns/$dm.pid" --log stdout
+			-i "$d/$dm.pid" --log stdout
 		sleep 0.5
 	done
 	if [ -x /usr/lib/frr/mgmtd ]; then
