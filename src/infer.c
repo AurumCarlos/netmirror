@@ -44,7 +44,6 @@
 #define W_VRRP_ADVERT 0.80
 #define W_LLDP_ROUTER 0.60
 #define W_DOT1Q 0.90
-#define W_CDP_NATIVE 0.60
 #define W_L2_TX 0.90
 #define W_L2_RX 0.40
 #define W_ARP_BIND 0.85

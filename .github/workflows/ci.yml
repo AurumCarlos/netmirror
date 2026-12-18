@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ubuntu:
+    name: make check + make asan (Ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends build-essential libpcap-dev python3
+      - name: make
+        run: make
+      - name: make check
+        run: make check
+      - name: make asan
+        run: make asan
+
+  archlinux:
+    name: make check (Arch Linux)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install build dependencies
+        run: pacman -Syu --noconfirm --needed base-devel git libpcap python
+      - uses: actions/checkout@v4
+      - name: make check
+        run: make check
+      - name: make asan
+        run: make asan
+
+  valgrind:
+    name: make valgrind
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends build-essential libpcap-dev python3 valgrind
+      - name: make valgrind
+        run: make valgrind
+
+  fuzz:
+    name: make fuzz (short run)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang libpcap-dev
+      - name: make fuzz
+        run: make fuzz FUZZ_SECONDS=15
+      - name: Keep crash reproducers
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-crashes
+          path: |
+            fuzz/crash-*
+            fuzz/*.log
+
+  netns:
+    name: make check-netns (namespace bench, root)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential libpcap-dev python3 \
+            iproute2 iptables dnsmasq-base busybox avahi-daemon bind9-dnsutils frr
+          # the bench runs its own daemons inside namespaces
+          sudo systemctl stop frr avahi-daemon avahi-daemon.socket || true
+      - name: make
+        run: make
+      - name: make check-netns
+        run: sudo make check-netns
+      - name: Bench results
+        if: always()
+        run: cat build/default/netns/RESULTS.md >> "$GITHUB_STEP_SUMMARY" || true

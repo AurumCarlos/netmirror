@@ -1,0 +1,175 @@
+.TH NETMIRROR 1 2026-12-18 "netmirror 0.1.0" "User Commands"
+.SH NAME
+netmirror \- passively observe a LAN and generate a lab that reproduces it
+.SH SYNOPSIS
+.B netmirror capture
+.B \-i
+.I IFACE
+.RB [ \-d
+.IR SECONDS ]
+.RB [ \-c
+.IR COUNT ]
+.RB [ \-f
+.IR BPF ]
+.RB [ \-s
+.IR SNAPLEN ]
+.RB [ \-\-no\-promisc ]
+.RB [ \-q ]
+.RB [ \-o
+.IR FILE.pcapng ]
+.br
+.B netmirror infer
+.IR CAPTURE ...
+.RB [ \-o
+.IR MODEL.json ]
+.RB [ \-\-salt
+.IR HEX32 ]
+.br
+.B netmirror show
+.I MODEL.json
+.RB [ \-\-redact ]
+.RB [ \-\-min\-confidence
+.IR X ]
+.RB [ \-\-dot
+.IR FILE | \- ]
+.RB [ \-\-json ]
+.br
+.B netmirror export
+.I MODEL.json
+.B \-\-format
+.BR containerlab | gns3
+.B \-o
+.I DIR
+.RB [ \-\-redact ]
+.RB [ \-\-name
+.IR LAB ]
+.RB [ \-\-min\-confidence
+.IR X ]
+.SH DESCRIPTION
+.B netmirror
+listens to a local network without sending anything, deduces its subnets,
+gateways, DHCP and DNS servers, hosts, names, services, VLANs, switches and
+routing protocols, and writes a containerlab or GNS3 lab that reproduces it.
+Every deduction carries a confidence score and the list of evidence behind
+it; what is guessed is labelled as such.
+.PP
+Use it only on a network you own or are authorised to analyse.
+.SH COMMANDS
+.TP
+.B capture
+Capture frames from
+.I IFACE
+into a pcapng file. Nothing is ever transmitted: the capture handle is never
+used to send, privileges are dropped as soon as the interface is open, and a
+seccomp filter makes any attempt to open a socket or send a packet fail (and
+kills the process if it writes to the capture descriptor). Needs
+CAP_NET_RAW, and CAP_NET_ADMIN for promiscuous mode; give them to the binary
+with
+.B setcap cap_net_raw,cap_net_admin+ep
+rather than running it as root. When started through
+.BR sudo ,
+it drops to the invoking user; as plain root, to
+.BR nobody .
+.TP
+.B infer
+Read pcap or pcapng files (Ethernet, Linux cooked, raw IP) and write the
+model (JSON, specified in
+.IR docs/MODEL.md ).
+Offline, no privileges needed.
+.TP
+.B show
+Print a summary of a model: subnets with their gateway, servers and hosts,
+switches, routers, each line with its confidence and its strongest evidence.
+.TP
+.B export
+Generate a lab in
+.IR DIR :
+a containerlab topology
+.RI ( topology.clab.yml ,
+.IR setup\-bridges.sh )
+or a GNS3 project
+.RI ( LAB .gns3),
+the per-node configuration under
+.IR configs/ ,
+and
+.I LIMITATIONS.md
+listing what was not reproduced.
+.SH OPTIONS
+.TP
+.BR \-i ", " \-\-interface " \fIIFACE\fR"
+Interface to listen on.
+.TP
+.BR \-d ", " \-\-duration " \fISECONDS\fR"
+Stop after this long (default: until interrupted).
+.TP
+.BR \-c ", " \-\-count " \fIN\fR"
+Stop after
+.I N
+packets.
+.TP
+.BR \-f ", " \-\-filter " \fIBPF\fR"
+Capture filter, in tcpdump syntax.
+.TP
+.BR \-s ", " \-\-snaplen " \fIBYTES\fR"
+Bytes kept per packet (default 262144).
+.TP
+.B \-\-no\-promisc
+Do not enable promiscuous mode.
+.TP
+.BR \-q ", " \-\-quiet
+No progress line on standard error.
+.TP
+.BR \-o ", " \-\-output " \fIPATH\fR"
+Output file
+.RB ( capture ,
+.BR infer ;
+.B \-
+for standard output) or directory
+.RB ( export ).
+.TP
+.BI \-\-salt " HEX32"
+Redaction key for
+.BR infer ,
+32 lowercase hexadecimal digits, instead of a random one. For reproducible
+test output only.
+.TP
+.B \-\-redact
+Replace MAC addresses, names and public addresses with pseudonyms that are
+stable for a given model. Anything meant to be shared should be redacted.
+.TP
+.BI \-\-min\-confidence " X"
+Hide
+.RB ( show ,
+default 0.2) or do not reproduce
+.RB ( export ,
+default 0.5) deductions below
+.IR X .
+.TP
+.BI \-\-dot " FILE"
+Write a Graphviz graph of the model.
+.TP
+.B \-\-json
+Print the model (redacted if asked) as JSON.
+.TP
+.BI \-\-format " F"
+.B containerlab
+or
+.BR gns3 .
+.TP
+.BI \-\-name " LAB"
+Lab name (letters, digits, '-' and '_'; default
+.BR netmirror ).
+.SH EXIT STATUS
+0 on success, 1 on error, 2 on a usage error.
+.SH EXAMPLES
+.nf
+sudo setcap cap_net_raw,cap_net_admin+ep /usr/local/bin/netmirror
+netmirror capture \-i wlan0 \-d 600 \-o home.pcapng
+netmirror infer home.pcapng \-o home.model.json
+netmirror show home.model.json \-\-redact
+netmirror export home.model.json \-\-format containerlab \-o lab/
+.fi
+.SH SEE ALSO
+.BR containerlab (1),
+.BR tcpdump (8),
+.BR pcap\-filter (7)

@@ -169,166 +169,236 @@ guesses) are *claims* with their own `confidence` and `evidence`. Links
 
 ## 5. Inference heuristics
 
-The table gives the evidence kind, its weight *w*, and known failure cases.
-Weights were tuned on the namespace test bench (section 7) and are kept
-deliberately conservative: a single weak indicator never yields more than
-~0.5.
+Each table gives the evidence `kind` (as written in the model), its weight
+*w*, and known failure cases. The weights are the constants at the top of
+`src/infer.c`; they were tuned on the namespace test bench (section 7) and
+kept conservative: one weak indicator alone stays below 0.5, which is the
+default display and export threshold.
 
-### 5.1 Subnets
+### 5.1 Hosts and their addresses
 
 | Evidence | w | Notes / failure cases |
 |---|---|---|
-| `dhcp_mask`: DHCP OFFER/ACK option 1 + yiaddr | 0.80 | authoritative unless the DHCP server is misconfigured |
+| `l2_tx`: frames sent from this MAC | 0.90 | a MAC is not a device: a router with one MAC per port appears several times; randomised Wi-Fi MACs appear as new hosts |
+| `l2_rx`: only ever a unicast destination | 0.40 | stale ARP caches keep departed hosts "alive" |
+| `arp`: ARP sender address | 0.85 | proxy ARP binds foreign addresses to the router; penalty `arp_conflict` (0.7) when several MACs claim one address |
+| `ip_src`: IPv4 source address, weighted by the share of its packets from this MAC | 0.70 × share | routed traffic carries remote addresses behind the router's MAC: only addresses inside a local subnet are bound, and VRRP virtual MACs are ignored (a VRRP master sends with its real address from the virtual MAC) |
+| `dhcp_lease`: address acknowledged to this client MAC | 0.80 | |
+| `ndp` / `ip6_src`: IPv6 neighbour discovery, IPv6 source | 0.80 / 0.60 × share | privacy addresses rotate |
+| `referenced`: a host known only by an address (DNS server, OSPF neighbour, gateway announced by DHCP) | the role's confidence, else 0.30 | not seen speaking: location `remote` |
+
+Not hosts: a MAC that only sent bridge control frames (STP, or LLDP/CDP
+with bridge or access-point capability) and never received anything is a
+switch port and is described by the switch entity instead.
+
+Addressing (`addressing.method`): `dhcp_client` (0.70) when the MAC sent
+DHCP client messages; otherwise `no_dhcp` (0.20, 0.35 after 10 minutes of
+capture) as a weak guess of `static`. A lease renewed outside the capture
+window makes a DHCP client look static.
+
+The observer (`observer.host`) is recognised from frames the kernel marks
+as outgoing (`outgoing`, 0.95; pcapng and Linux cooked captures), or else
+from the share of unicast frames it is involved in (`unicast_share`,
+0.3 + 0.6 × share). The same share says whether others' unicast was visible
+(`visibility`: `switched` above 90 %, otherwise `mirrored`).
+
+### 5.2 Subnets
+
+| Evidence | w | Notes / failure cases |
+|---|---|---|
+| `dhcp_mask`: DHCP option 1 with the offered address | 0.80 | wrong only if the DHCP server is misconfigured |
 | `ra_prefix`: IPv6 RA prefix information option | 0.85 | |
-| `ospf_mask`: OSPF hello network mask + source | 0.70 | |
-| `rip_route`: RIPv2 route entry (remote subnet) | 0.45 | remote: no members observed |
-| `arp_span`: smallest prefix covering ARP-seen IPs, rounded to ≥ /24 | 0.35 | wrong when a /16 is used sparsely or a /25 hosts only a few machines |
-| `bcast_dst`: traffic to a directed broadcast address (x.y.z.255 …) | 0.40 | ambiguous for odd masks; checked against the candidate mask |
+| `ospf_mask`: OSPF hello network mask and source | 0.70 | |
+| `rip_route`: RIPv2 route entry | 0.45 | a remote subnet: no member is visible |
+| `arp_span`: smallest prefix covering the ARP-seen addresses, at least a /24 | 0.35 (0.20 for a single address) | wrong for a sparsely used /16, or a /25 with few hosts |
+| `bcast_dst`: traffic to the candidate's directed broadcast address | 0.40 | |
 
-Hosts whose IP falls into a subnet get a `member_of` link.
+### 5.3 Gateway
 
-### 5.2 Gateway
-
-| Evidence | w | Notes |
+| Evidence | w | Notes / failure cases |
 |---|---|---|
 | `dhcp_router`: DHCP option 3 | 0.70 | |
-| `offlink_dst_mac`: share of frames to off-subnet IPv4 destinations addressed to this MAC (≥ 50 %) | 0.40–0.75 (scaled by share) | only the observer's own traffic is visible on a switched network |
-| `offlink_src_mac`: frames from this MAC with off-subnet source IPs (≥ 3 distinct) | 0.40–0.75 | |
-| `ra_router`: IPv6 RA with router lifetime > 0 | 0.70 | |
-| `vrrp_master`: VRRP master for a virtual IP that DHCP announces as router | 0.50 | |
+| `offlink_dst_mac`: share of frames to off-subnet IPv4 addresses sent to this MAC (≥ 50 %) | 0.40 + 0.35 × share | on a switched port only the observer's own traffic counts |
+| `offlink_src_mac`: frames from ≥ 3 off-subnet addresses coming from this MAC (≥ 50 %) | 0.40 + 0.35 × share | a second router on the segment splits the share |
+| `ra_router`: IPv6 RA with a non-zero router lifetime | 0.70 | |
+| `vrrp_vip`: the address is a VRRP virtual address already seen as gateway | 0.50 | |
 
-A gateway candidate whose MAC is not the one carrying off-subnet traffic
-gets a 0.6 penalty (`gateway_mac_mismatch`).
+Penalty `gateway_mac_mismatch` (× 0.6): DHCP announces a router whose MAC is
+not the one carrying ≥ 80 % of the off-subnet traffic. A gateway that never
+broadcast and carried none of the observer's traffic is invisible (bench
+topology 03: the firewall is missed).
 
-### 5.3 DHCP and DNS servers
+### 5.4 DHCP and DNS servers
 
-| Evidence | w | |
+| Evidence | w | Notes / failure cases |
 |---|---|---|
-| `dhcp_offer` / `dhcp_ack` sent (option 54 server id) | 0.85 | relays: the relay address is reported, flagged |
-| `dhcp_dns`: DHCP option 6 | 0.50 | |
-| `dns_response`: UDP/53 responses sent | 0.70 | |
+| `dhcp_offer` / `dhcp_ack` sent (option 54 server id) | 0.85 | relayed replies come from the relay: penalty `dhcp_relayed` (× 0.8) and `relayed: true` |
+| `dhcp_dns`: DHCP option 6 | 0.50 | the announced server may be beyond the gateway: it becomes a `remote` host |
+| `dns_response`: UDP/53 responses sent to local clients | 0.70 | |
 | `ra_rdnss`: RA RDNSS option | 0.50 | |
 
-### 5.4 Names and services
+### 5.5 Names and services
 
-| Evidence | w | |
+| Evidence | w | Notes / failure cases |
 |---|---|---|
-| `dhcp_hostname`: DHCP option 12 / 81 | 0.60 | client-chosen, may be generic ("android-…") |
+| `dhcp_hostname` / `dhcp_fqdn`: DHCP option 12 / 81 | 0.60 / 0.55 | chosen by the client, may be generic |
 | `mdns_a`: mDNS A/AAAA answer | 0.70 | |
-| `nbns_reg`: NetBIOS name registration / response | 0.60 | |
-| `llmnr_resp`: LLMNR response | 0.55 | |
-| `dns_ptr`: PTR answer for a local address | 0.50 | |
+| `nbns_reg`: NetBIOS registration or answer | 0.60 | |
+| `llmnr_resp`: LLMNR answer | 0.55 | |
+| `dns_a` / `dns_ptr`: DNS answer for a local address | 0.45 / 0.50 | split-horizon DNS may name the address differently |
 | `lldp_sysname` / `cdp_devid` | 0.80 | |
-| `dnssd_srv`: DNS-SD SRV/PTR (service + port) | 0.70 | |
-| `ssdp_notify`: SSDP NOTIFY / response (`NT`/`ST`, `SERVER`, `LOCATION`) | 0.60 | |
-| `tcp_synack`: SYN-ACK observed from a port (passively seen listener) | 0.55 | needs to see the handshake |
+| `dnssd_srv`: DNS-SD SRV (service type, instance, port) | 0.70 | announced is not reachable: a stale record lingers |
+| `ssdp_notify`: SSDP NOTIFY or search response | 0.60 | |
+| `tcp_synack`: a SYN-ACK from a port (a listener seen passively) | 0.55 | needs the handshake to cross the observer; a SYN-ACK from an off-link address belongs to the remote host, not to the router that forwarded it |
 | `nbns_server`: NetBIOS `<20>` name (file server) | 0.40 | |
 
-### 5.5 VLANs and segments
+Ports are named from a small table (`http`, `ipp`, `http-alt`, …); the
+DNS-SD or SSDP type, when known, takes precedence.
 
-| Evidence | w | |
+### 5.6 VLANs and segments
+
+| Evidence | w | Notes / failure cases |
 |---|---|---|
-| `dot1q_tag`: 802.1Q tagged frames for VLAN id | 0.90 | only visible on trunk/mirror ports |
-| `cdp_native_vlan` / LLDP 802.1 PVID | 0.60 | |
+| `dot1q_tag`: 802.1Q tagged frames for a VLAN id | 0.90 | only visible on a trunk or a mirror port; a NIC that strips tags hides them |
+| `untagged_frames` | 0.95 | |
 
-Each VLAN (or the untagged domain) is one L2 `segment`.
+The LLDP port VLAN id (PVID) is decoded but not used yet.
+Each VLAN, and the untagged domain, is one `segment`. A router with one MAC
+on several VLANs is one host with addresses in each.
 
-### 5.6 Switches and unseen L2 devices
+### 5.7 Switches and unseen L2 devices
 
-| Evidence | w | |
+| Evidence | w | Notes / failure cases |
 |---|---|---|
-| `stp_bpdu`: BPDU whose bridge MAC is not otherwise an IP host | 0.75 | a Linux host bridge also emits BPDUs |
-| `stp_root`: root bridge id different from sending bridge | 0.40 | implies another (unseen) bridge |
-| `lldp_chassis` / `cdp_device` with bridge/switch capability | 0.85 | |
+| `stp_bpdu`: BPDU whose bridge MAC is not an IP host | 0.75 | a Linux host running a bridge also sends BPDUs (0.55 when the MAC is also a host) |
+| `stp_root`: root bridge different from the sender | 0.40 | an `unseen` bridge: it exists, but nothing else is known |
+| `stp_tcn`: topology change notification | 0.50 | |
+| `lldp_chassis` / `cdp_device` with bridge or AP capability | 0.85 | |
 
-Unmanaged switches emit nothing and are therefore invisible; this is listed
-in `LIMITATIONS.md`.
+Unmanaged switches send nothing and are invisible (bench topology 03,
+`dumb-sw`); `LIMITATIONS.md` says so.
 
-### 5.7 Routers
+### 5.8 Routers and VRRP
 
-| Evidence | w | |
+| Evidence | w | Notes / failure cases |
 |---|---|---|
 | `ospf_hello` | 0.85 | |
-| `ospf_neighbor`: router id listed in someone else's hello | 0.40 | inferred, not seen |
+| `ospf_neighbor`: router id listed in someone else's hello | 0.40 | a `router` entity, `seen: false` |
 | `rip_response` | 0.80 | |
-| `vrrp_advert` | 0.80 | |
-| gateway role (5.2) | inherited | |
+| `lldp_router_cap`: LLDP/CDP router capability | 0.60 | |
+| `vrrp_advert` (group) / (member's router role) | 0.80 / 0.60 | the advertisement comes from the virtual MAC: it is credited to the owner of its source address; the most recent advertiser is the master, a silent backup is invisible |
 
-### 5.8 Passive OS fingerprint (weak)
+### 5.9 Passive OS fingerprint (weak)
 
-Inputs: initial TTL (observed TTL rounded up to 32/64/128/255), TCP window,
-MSS, window scale, TCP option layout of SYN and SYN-ACK packets, plus the
-DHCP parameter request list and vendor class. A small built-in signature table
-(Linux, Windows, macOS/iOS, Android, BSD, embedded/busybox) gives a guess with
-weight 0.15–0.35. Always shown as a hint; never used by other heuristics.
+| Evidence | w | |
+|---|---|---|
+| `tcp_syn_fp` / `tcp_synack_fp`: initial TTL, window, MSS, option layout | 0.12–0.35 (× 0.7 for a SYN-ACK) | Linux, macOS/iOS, FreeBSD, Windows, network device, Unix-like |
+| `dhcp_vendor`: DHCP option 60 (`MSFT`, `android-dhcp`, `udhcp`, `dhcpcd`) | 0.20–0.45 | |
+| `ip_ttl`: highest TTL from the host (64 or 128 initial) | 0.10 / 0.15 | TTL 1 and 255 are protocol constants and ignored |
+
+Shown as a hint with alternatives; never used by another heuristic, and not
+reproduced by the exporters.
 
 ## 6. Exporters
 
+Both exporters build the same plan (`src/export.c`) from the claims at or
+above `--min-confidence` (default 0.5), then write it in their format.
+
+* **Segments**: one Linux bridge per L2 segment (`nm<hash>-sN`, created by
+  `setup-bridges.sh` before deploy; containerlab needs host bridges to
+  exist). Observed switches are flattened into it.
+* **Hosts**: an Alpine node with the observed MAC on `eth1`; `udhcpc`
+  with the observed hostname for DHCP clients, otherwise the static address
+  and default route.
+* **Routers and gateways**: an FRR node with the addresses, OSPF (router id,
+  area, timers) and RIP as observed, VRRP through `vrrpd` and a macvlan
+  carrying the virtual MAC (the virtual address as /32, so that the parent
+  interface keeps its connected route). Remote prefixes announced by a
+  router are carried by a dummy interface (the loopback where the kernel has
+  no dummy module).
+* **DHCP and DNS**: a dnsmasq node per subnet whose DHCP server was seen,
+  replaying the range, mask, router, lease time and leases, and answering for
+  every reproduced host name. A server that was a plain host becomes that
+  node; a server on a router gets a separate node at the highest free
+  address. Nothing is forwarded: names outside the lab resolve to the
+  Internet stub, and every query gets an answer (NODATA rather than REFUSED,
+  which musl's resolver treats as fatal).
+* **Internet**: a stub node behind the first gateway (198.18.0.0/30),
+  holding the public addresses the LAN used and answering HTTP. The
+  gateway's default route points to it (the management network's default
+  route is removed on that router).
+* **Services**: an HTTP responder with the node's name for web ports, an
+  `nc` listener otherwise; announcements (mDNS, SSDP, NetBIOS) are not
+  replayed.
+* `LIMITATIONS.md` lists everything not reproduced, with confidences.
+
+Each node's configuration is a plain `start.sh` (and `frr.conf`, `daemons`,
+`dnsmasq.conf`) under `configs/<node>/`, readable without netmirror.
+
 ### 6.1 containerlab
 
-* one Linux bridge (`kind: bridge`) per L2 segment; the bridges are created
-  by a generated `setup-bridges.sh` (containerlab requires host bridges to
-  exist before deploy);
-* one `alpine` node per host, with `exec` commands that run `udhcpc` (if
-  the host was a DHCP client) or set its static address, and the observed
-  hostname;
-* one `frr` node per router/gateway, with `frr.conf` reproducing addresses,
-  OSPF/RIP if observed, and NAT towards a stub "internet" node;
-* one `dnsmasq` node (Alpine + dnsmasq) replaying DHCP (same range, mask,
-  router, DNS, lease time, static leases for observed MAC/IP pairs) and DNS
-  (observed local names as `address=` records);
-* services announced by hosts are reproduced as listeners (`nc -lk`) so they
-  are reachable, and documented when the real protocol cannot be emulated;
-* `LIMITATIONS.md` lists everything below a confidence threshold, unseen
-  devices, unknown services and what could not be reproduced.
+`topology.clab.yml` (`kind: linux` nodes, `kind: bridge` segments) with the
+configs bound into `/etc/netmirror` and an `exec: sh /etc/netmirror/start.sh`.
+Images default to `alpine:3.20` and `frrouting/frr:v8.4.1` and can be
+overridden with `NM_HOST_IMAGE`, `NM_FRR_IMAGE`, `NM_DHCP_IMAGE` (the
+default DHCP image installs dnsmasq with `apk` at start).
 
 ### 6.2 GNS3
 
-A `.gns3` project (JSON, revision 9) with generic `docker` and
-`ethernet_switch` nodes and the same configs; positions are laid out on a
-grid per segment.
+A `<name>.gns3` project (JSON, revision 9): an `ethernet_switch` per
+segment and a `docker` node per lab node, the configuration embedded in the
+node's start command (GNS3 has no bind mounts), deterministic UUIDs, nodes
+laid out on a grid. `configs/` holds the same files for reading.
 
 ## 7. Test plan
 
 | Target | Content |
 |---|---|
-| `make check` | unit tests: every dissector on hand-built frames (hex bytes in the tests), truncation at every byte offset, JSON writer/reader round trip, YAML writer, redaction stability, confidence maths, inference on synthetic observation streams, pcapng writer read back by libpcap, seccomp sandbox (child process cannot `sendto`), and a symbol check that the binary does not import packet transmission functions |
+| `make check` | unit tests (every dissector on hand-built frames, truncation at every offset, JSON/YAML, pcapng written then read by libpcap, seccomp and privilege drop, inference invariants, redaction, exporters), the symbol check (`tests/symcheck.sh`: no transmit or shell-out function imported), and the offline integration test (`tests/integration.sh`: synthetic capture → infer → show → export, error handling) |
 | `make asan` | the same with `-fsanitize=address,undefined` |
-| `make fuzz` | clang + libFuzzer, one target per dissector, a whole-frame target and a JSON-reader target; seed corpora from the unit-test frames |
-| `make valgrind` | unit tests and an `infer` run under valgrind, `--error-exitcode` set |
-| `make check-netns` | root only: the namespace test bench |
+| `make valgrind` | unit and integration tests under valgrind, every error and leak kind fatal |
+| `make fuzz` | clang + libFuzzer: one target per dissector, a whole-frame target (decode + observe + infer) and a model target (JSON reader, show, redact, export); seeds from the unit-test frames; regressions kept in `fuzz/seeds/` |
+| `make check-netns` | root: the namespace test bench (7.1) |
+| `make check-labs` | root, docker, containerlab: deploys the labs exported from three bench topologies and checks them (7.2) |
 
 ### 7.1 Namespace test bench (ground truth)
 
-`tests/topologies/<name>/` contains `topo.sh` (builds namespaces, veth pairs,
-bridges, NAT routers, dnsmasq, FRR, announcers), `traffic.sh` (realistic
-traffic: DHCP, DNS, mDNS, NetBIOS, SSDP, HTTP, pings…) and `truth.json` (what
-really exists). The runner (`tests/netns/run.sh`) builds the topology,
-captures from a designated observer namespace (the "laptop"), runs the
-traffic, stops, runs `infer`, then `nmscore` compares the model with
-`truth.json`:
+`tests/topologies/<name>/` holds `topo.sh` (namespaces, veth pairs,
+bridges, NAT routers, dnsmasq, FRR, announcers, and the traffic to
+generate) and `truth.json` (what really exists; format in
+`tests/topologies/README.md`). `tests/netns/run.sh` builds each topology,
+captures with `netmirror capture` from the observer namespace, generates
+traffic, tears down, runs `infer`, and `nmscore` compares the model with the
+truth:
 
-* precision and recall per entity type (subnet, gateway, dhcp_server,
-  dns_server, host, hostname, service, vlan, switch, router);
-* **confident errors**: predicted facts with confidence ≥ 0.8 that are false;
-* mean confidence of true vs false positives (calibration);
-* the interface TX counter of the observer before/after capture (must be
-  unchanged).
+* precision, recall and F1 per entity type (subnet, vlan, host, address,
+  name, role, service, switch, vrrp, router), counting a prediction at
+  confidence ≥ 0.5;
+* **confident errors**: false predictions at confidence ≥ 0.8;
+* the observer's interface TX counter before and after the capture, which
+  must not change (the passive guarantee, checked on every topology).
 
 Topologies, from easy to hard:
 
-1. `home-basic` — one /24, an ISP box (NAT + dnsmasq DHCP/DNS), three hosts.
-2. `home-services` — adds mDNS/DNS-SD, NetBIOS, LLMNR, SSDP and an IPv6 RA.
-3. `office-stp` — STP-speaking switch between the gateway and hosts, LLDP/CDP
-   announcer, a static-addressed server.
-4. `routed-ospf` — two routers running OSPF and RIP on the observer's
-   segment, a VRRP pair, a remote subnet.
-5. `hard-vlan-dnat` — 802.1Q trunk with two VLANs (observer on the trunk), a
-   silent switch, and a double NAT upstream.
+1. `01-home-basic`: one /24, an ISP box (NAT, dnsmasq DHCP/DNS), DHCP
+   clients and a static NAS.
+2. `02-home-services`: adds mDNS/DNS-SD, NetBIOS, LLMNR, SSDP and listeners.
+3. `03-office-stp`: STP switches (the root never seen directly), an LLDP
+   access switch, a silent unmanaged switch, a gateway that never
+   broadcasts.
+4. `04-routed-ospf-vrrp`: two routers running OSPF and RIP, a VRRP group, a
+   remote subnet; the observer on a mirror port.
+5. `05-vlans-double-nat`: an 802.1Q trunk with two VLANs to the observer, a
+   router on a stick with one MAC in both, and a second NAT upstream.
 
-The kernel used for development lacks the 8021q module, so VLAN tagging in
-the bench is done by a tiny userspace tagging bridge (`tests/tools/vlanbr.c`,
+The development kernel lacks the 8021q module and VLAN filtering, so the
+trunk is built by a small userspace tagging relay (`tests/tools/vlanbr.c`,
 AF_PACKET), which works with or without 8021q.
 
-The bench scores are recorded in `bench/RESULTS.md` and summarised in the
-README.
+### 7.2 Lab deployment checks
+
+`tests/labs/run.sh` exports the bench models of topologies 01, 04 and 05
+with `--format containerlab`, deploys them and checks: DHCP leases obtained
+from the lab's dnsmasq (and logged by it), name resolution, the gateway,
+OSPF adjacency and routes, the VRRP master, routing between VLANs, a page
+fetched from the Internet stub, and a reproduced service.

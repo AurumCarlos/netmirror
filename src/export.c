@@ -11,6 +11,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+static int is_http_port(int port);
+
 int export_name_ok(const char *n)
 {
 	size_t l = n ? strlen(n) : 0;
@@ -308,10 +310,10 @@ static void plan_services(struct plan *p, struct pnode *nd, const struct json *h
 			struct psvc *x = &nd->svc[nd->nsvc++];
 			x->port = (int)port->n;
 			snprintf(x->name, sizeof(x->name), "%s", nm);
-			plan_limit(p, "%s: service %s on tcp/%d is an empty listener (%s), not the real "
+			plan_limit(p, "%s: service %s on tcp/%d is a placeholder (%s), not the real "
 				      "application; its announcements (mDNS, SSDP, NetBIOS) are not replayed",
-				   nd->name, nm, x->port, x->port == 80 || x->port == 8080 || x->port == 8008 ||
-				   x->port == 5000 || x->port == 631 || x->port == 8000 ? "a page with the node's name" : "nc");
+				   nd->name, nm, x->port,
+				   is_http_port(x->port) ? "a web page with the node's name" : "an nc listener");
 		}
 	}
 }

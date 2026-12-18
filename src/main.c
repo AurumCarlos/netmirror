@@ -23,7 +23,7 @@ static void usage(FILE *f)
 	      "authorised to analyse.\n"
 	      "\n"
 	      "commands:\n"
-	      "  capture -i IFACE [-d SECONDS] [-c COUNT] [-f BPF] [-s SNAPLEN] [--no-promisc]\n"
+	      "  capture -i IFACE [-d SECONDS] [-c COUNT] [-f BPF] [-s SNAPLEN] [--no-promisc] [-q]\n"
 	      "          [-o FILE.pcapng]      passive capture (never transmits)\n"
 	      "  infer CAPTURE... [-o MODEL.json]\n"
 	      "                                build a model from pcap/pcapng files\n"
@@ -105,6 +105,7 @@ static int cmd_capture(int argc, char **argv)
 			     "  -f, --filter BPF        capture filter (tcpdump syntax)\n"
 			     "  -s, --snaplen BYTES     bytes kept per packet (default 262144)\n"
 			     "      --no-promisc        do not enable promiscuous mode\n"
+			     "  -q, --quiet             no progress line on standard error\n"
 			     "  -o, --output FILE       pcapng output, '-' for stdout (default capture.pcapng)");
 			return 0;
 		default:
@@ -147,11 +148,14 @@ static int cmd_infer(int argc, char **argv)
 		case 'o': out = optarg; break;
 		case 'S': salt = optarg; break;
 		case 'h':
-			puts("usage: netmirror infer CAPTURE... [-o MODEL.json]\n"
+			puts("usage: netmirror infer CAPTURE... [-o MODEL.json] [--salt HEX32]\n"
 			     "\n"
 			     "Reads pcap or pcapng files (Ethernet, Linux cooked or raw IP) and writes\n"
 			     "the inferred model as JSON (docs/MODEL.md). Works offline, needs no\n"
-			     "privileges. Default output: standard output.");
+			     "privileges. Default output: standard output.\n"
+			     "  -o, --output FILE   model output ('-' for stdout)\n"
+			     "  --salt HEX32        redaction key (32 lowercase hex digits) instead of a\n"
+			     "                      random one, for reproducible redacted output in tests");
 			return 0;
 		default:
 			return 2;
