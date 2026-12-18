@@ -1,0 +1,12 @@
+/build/
+/fuzz/corpus-*/
+/fuzz/crash-*
+/fuzz/leak-*
+/fuzz/timeout-*
+/fuzz/oom-*
+*.o
+*.pcap
+*.pcapng
+!tests/data/*.pcap
+!tests/data/*.pcapng
+/out/
