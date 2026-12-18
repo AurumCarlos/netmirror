@@ -17,7 +17,7 @@ fails=0
 checks=0
 
 if [ "${NM_VALGRIND:-0}" = 1 ]; then
-	run() { valgrind -q --suppressions="$HERE/valgrind.supp" --error-exitcode=3 --leak-check=full --errors-for-leak-kinds=all "$NM" "$@"; }
+	run() { valgrind -q --suppressions="$HERE/valgrind.supp" --error-exitcode=3 --leak-check=full --errors-for-leak-kinds=all --show-leak-kinds=all "$NM" "$@"; }
 else
 	run() { "$NM" "$@"; }
 fi
@@ -40,7 +40,7 @@ expect() {
 	run "$@" >"$T/out" 2>"$T/err"
 	got=$?
 	ok "$what (exit $want)" "[ $got = $want ]"
-	[ "$got" = "$want" ] || { cat "$T/out" "$T/err" >&2; }
+	[ "$got" = "$want" ] || { echo "  exit status $got" >&2; cat "$T/out" "$T/err" >&2; }
 }
 
 "$BUILD/mkpcap" "$T/syn.pcapng" || { echo "mkpcap failed" >&2; exit 1; }
