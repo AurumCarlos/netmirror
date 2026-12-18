@@ -82,3 +82,13 @@ jobs:
       - name: Bench results
         if: always()
         run: cat build/default/netns/RESULTS.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Keep bench logs and models
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: netns-bench
+          path: |
+            build/default/netns/*/log/
+            build/default/netns/*/show-redacted.txt
+            build/default/netns/*/score.txt
+            build/default/netns/RESULTS.md
