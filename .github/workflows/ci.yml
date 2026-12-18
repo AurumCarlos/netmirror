@@ -86,6 +86,9 @@ jobs:
         if: always()
         run: |
           /usr/lib/frr/zebra --version | head -1 || true
+          ls /etc/apparmor.d | grep -iE 'frr|ospf|rip|zebra' || true
+          sudo aa-status 2>/dev/null | grep -iE 'frr|ospf|rip|zebra' || true
+          sudo dmesg | grep -iE 'apparmor.*(ospf|rip|frr)' | tail -5 || true
           for f in build/default/netns/*/log/frr-*.log; do
             [ -f "$f" ] || continue
             echo "== $f"

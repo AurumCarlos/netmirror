@@ -307,6 +307,7 @@ frr() {
 	printf 'frr defaults traditional\nhostname %s\nlog stdout\n%s\n' "$ns" "$body" >"$d/frr.conf"
 	: >"$d/vtysh.conf"
 	chown -R frr:frr "$d" "/var/run/frr/$NM_PFX$ns"
+	chown frr:frr /var/run/frr   # as packaged; recreated as root if the service removed it
 	local daemons="zebra"
 	# FRR >= 9: mgmtd holds the configuration of its back-end daemons
 	[ -x /usr/lib/frr/mgmtd ] && daemons="mgmtd zebra"
@@ -317,10 +318,10 @@ frr() {
 		# mgmtd back-ends (ripd in FRR 10, ...) take no configuration file
 		cf=()
 		/usr/lib/frr/$dm --help 2>&1 | grep -q -- '--config_file' && cf=(-f "$d/frr.conf")
-		# pid files next to the configuration: on GitHub's Ubuntu runners
-		# (FRR 10.5) ospfd and ripd were refused theirs in /var/run/frr/<ns>
+		# pid files directly in /var/run/frr: on GitHub's Ubuntu runners
+		# (FRR 10.5) ospfd and ripd were refused them in any subdirectory
 		bg "$ns" "frr-$ns-$dm" /usr/lib/frr/$dm -N "$NM_PFX$ns" -u frr -g frr "${cf[@]}" \
-			-i "$d/$dm.pid" --log stdout
+			-i "/var/run/frr/$NM_PFX$ns-$dm.pid" --log stdout
 		sleep 0.5
 	done
 	if [ -x /usr/lib/frr/mgmtd ]; then
