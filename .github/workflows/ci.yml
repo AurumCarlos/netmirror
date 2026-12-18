@@ -75,6 +75,11 @@ jobs:
             iproute2 iptables dnsmasq-base busybox avahi-daemon bind9-dnsutils frr
           # the bench runs its own daemons inside namespaces
           sudo systemctl stop frr avahi-daemon avahi-daemon.socket || true
+          # Ubuntu's AppArmor profiles for FRR daemons allow a single instance
+          # with its files in /run/frr; the bench runs one per namespace
+          for p in ospfd ripd ospf6d ripngd; do
+            [ -f /etc/apparmor.d/$p ] && sudo apparmor_parser -R /etc/apparmor.d/$p || true
+          done
       - name: make
         run: make
       - name: make check-netns
@@ -86,8 +91,6 @@ jobs:
         if: always()
         run: |
           /usr/lib/frr/zebra --version | head -1 || true
-          ls /etc/apparmor.d | grep -iE 'frr|ospf|rip|zebra' || true
-          sudo aa-status 2>/dev/null | grep -iE 'frr|ospf|rip|zebra' || true
           sudo dmesg | grep -iE 'apparmor.*(ospf|rip|frr)' | tail -5 || true
           for f in build/default/netns/*/log/frr-*.log; do
             [ -f "$f" ] || continue

@@ -20,6 +20,14 @@ Run them with `sudo make check-netns` (all) or
 Results go to `build/<variant>/netns/<topology>/` and the summary table to
 `build/<variant>/netns/RESULTS.md`.
 
+Tools needed: iproute2 (with `tc`), iptables, dnsmasq, busybox,
+avahi-daemon and `dig` (topologies 02 and 05), FRR's zebra, ospfd and ripd
+(topology 04). A topology whose tools are missing is skipped. FRR 8 to 10
+work; on Ubuntu, the AppArmor profiles shipped for `ospfd` and `ripd` allow
+a single instance with its files in `/run/frr` and must be unloaded for the
+bench (`sudo apparmor_parser -R /etc/apparmor.d/ospfd`, same for `ripd`), as
+the CI workflow does.
+
 | Topology | What it exercises |
 |---|---|
 | `01-home-basic` | NAT home router with DHCP+DNS, DHCP clients, one static host; ordinary switch port |
