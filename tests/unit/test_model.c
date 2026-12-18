@@ -1,5 +1,6 @@
 /* Inference on decoded test frames, and redaction of the resulting model. */
 #include "decode.h"
+#include "export.h"
 #include "infer.h"
 #include "json.h"
 #include "observe.h"
@@ -10,6 +11,8 @@
 #include "vectors.h"
 
 #include <stdlib.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #define SALT "00112233445566778899aabbccddeeff"
 
@@ -212,5 +215,48 @@ static void t_siphash(void)
 	CHECK(nm_siphash(k, "", 0) == 0x726fdb47dd0e0e31ull);
 }
 
+static int file_has(const char *dir, const char *rel, const char *needle)
+{
+	char *p = path_join(dir, rel);
+	size_t n;
+	char *t = read_file(p, &n);
+	free(p);
+	int r = t && (!needle || strstr(t, needle));
+	free(t);
+	return r;
+}
+
+static void t_export(void)
+{
+	struct json *m = model_from_vectors();
+	char dir[] = "/tmp/nm-export-XXXXXX";
+	CHECK(mkdtemp(dir) != NULL);
+	struct export_opts o = { .dir = dir, .name = "unit", .min_conf = 0.5 };
+	CHECK_EQ(nm_export_clab(m, &o), 0);
+	CHECK(file_has(dir, "topology.clab.yml", "name: unit\n"));
+	CHECK(file_has(dir, "topology.clab.yml", "kind: bridge"));
+	CHECK(file_has(dir, "LIMITATIONS.md", "# Limitations"));
+	CHECK(file_has(dir, "setup-bridges.sh", "type bridge"));
+	CHECK_EQ(nm_export_gns3(m, &o), 0);
+	CHECK(file_has(dir, "unit.gns3", "\"revision\": 9"));
+	CHECK(export_name_ok("lab_1-a"));
+	CHECK(!export_name_ok("../x"));
+	CHECK(!export_name_ok(""));
+	/* nothing to build: no subnet at this threshold */
+	o.min_conf = 0.999;
+	fprintf(stderr, "  (an error about nothing to build is expected here)\n");
+	CHECK(nm_export_clab(m, &o) != 0);
+	json_free(m);
+	char *cmd[] = { "rm", "-rf", dir, NULL };
+	pid_t pid = fork();
+	if (pid == 0) {
+		execvp(cmd[0], cmd);
+		_exit(127);
+	}
+	int st;
+	waitpid(pid, &st, 0);
+}
+
+T_SUITE(suite_export) = { T(t_export), T_END };
 T_SUITE(suite_infer) = { T(t_infer_vectors), T(t_infer_empty), T_END };
 T_SUITE(suite_redact) = { T(t_redact), T(t_siphash), T_END };

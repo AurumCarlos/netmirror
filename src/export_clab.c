@@ -1,0 +1,195 @@
+/* containerlab exporter: topology.clab.yml, per-node configuration,
+ * bridge setup scripts, README.md and LIMITATIONS.md. */
+#include "export_plan.h"
+#include "util.h"
+#include "yaml.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+#define HOST_IMAGE "${NM_HOST_IMAGE:=alpine:3.20}"
+#define FRR_IMAGE "${NM_FRR_IMAGE:=frrouting/frr:v8.4.1}"
+#define DHCP_IMAGE "${NM_DHCP_IMAGE:=alpine:3.20}"
+
+static int put(const char *dir, const char *rel, struct sb *b, int mode)
+{
+	char *path = path_join(dir, rel);
+	char *slash = strrchr(path, '/');
+	int rc = 0;
+	if (slash) {
+		*slash = 0;
+		rc = mkdir_p(path, 0755);
+		*slash = '/';
+	}
+	if (rc == 0)
+		rc = write_file(path, b->s ? b->s : "", b->len, mode);
+	free(path);
+	sb_free(b);
+	sb_init(b);
+	return rc;
+}
+
+static struct json *node_obj(struct json *nodes, const char *name, const char *image)
+{
+	struct json *n = json_set(nodes, name, json_obj());
+	json_set(n, "kind", json_str("linux"));
+	json_set(n, "image", json_str(image));
+	return n;
+}
+
+int nm_export_clab(const struct json *m, const struct export_opts *o)
+{
+	struct plan p;
+	if (plan_build(&p, m, o) != 0) {
+		plan_free(&p);
+		return -1;
+	}
+	if (mkdir_p(o->dir, 0755) != 0) {
+		plan_free(&p);
+		return -1;
+	}
+	int rc = 0;
+	struct sb b, d;
+	sb_init(&b);
+	sb_init(&d);
+	struct json *top = json_obj();
+	json_set(top, "name", json_str(p.lab));
+	struct json *topo = json_set(top, "topology", json_obj());
+	struct json *nodes = json_set(topo, "nodes", json_obj());
+	struct json *links = json_set(topo, "links", json_arr());
+
+	for (size_t i = 0; i < p.segs.n; i++) {
+		struct json *n = json_set(nodes, p.segs.v[i].bridge, json_obj());
+		json_set(n, "kind", json_str("bridge"));
+	}
+	char rel[160];
+	unsigned short_id = (unsigned)(fnv1a64(p.lab, strlen(p.lab), 0x6e6d) & 0xffffff);
+	int portn = 0;
+	for (size_t i = 0; i < p.nodes.n; i++) {
+		const struct pnode *nd = &p.nodes.v[i];
+		const char *image = nd->kind == PN_ROUTER ? FRR_IMAGE : nd->kind == PN_DHCP ? DHCP_IMAGE : HOST_IMAGE;
+		struct json *n = node_obj(nodes, nd->name, image);
+		struct json *labels = json_set(n, "labels", json_obj());
+		json_set(labels, "netmirror.entity", json_str(nd->entity_id[0] ? nd->entity_id : "-"));
+		struct json *binds = json_set(n, "binds", json_arr());
+		snprintf(rel, sizeof(rel), "configs/%s:/etc/netmirror", nd->name);
+		json_push(binds, json_str(rel));
+		if (nd->kind == PN_ROUTER) {
+			snprintf(rel, sizeof(rel), "configs/%s/frr.conf:/etc/frr/frr.conf", nd->name);
+			json_push(binds, json_str(rel));
+			snprintf(rel, sizeof(rel), "configs/%s/daemons:/etc/frr/daemons", nd->name);
+			json_push(binds, json_str(rel));
+			snprintf(rel, sizeof(rel), "configs/%s/vtysh.conf:/etc/frr/vtysh.conf", nd->name);
+			json_push(binds, json_str(rel));
+		}
+		struct json *ex = json_set(n, "exec", json_arr());
+		json_push(ex, json_str("sh /etc/netmirror/start.sh"));
+
+		for (int k = 0; k < nd->nif; k++) {
+			const struct pseg *s = &p.segs.v[nd->ifs[k].seg];
+			struct json *l = json_push(links, json_obj());
+			struct json *ep = json_set(l, "endpoints", json_arr());
+			snprintf(rel, sizeof(rel), "%s:%s", nd->name, nd->ifs[k].name);
+			json_push(ep, json_str(rel));
+			snprintf(rel, sizeof(rel), "%s:%06xp%d", s->bridge, short_id, ++portn);
+			json_push(ep, json_str(rel));
+		}
+		if (nd->wan_if[0]) {
+			struct json *l = json_push(links, json_obj());
+			struct json *ep = json_set(l, "endpoints", json_arr());
+			snprintf(rel, sizeof(rel), "%s:%s", nd->name, nd->wan_if);
+			json_push(ep, json_str(rel));
+			json_push(ep, json_str("internet:eth1"));
+		}
+
+		/* configuration files */
+		plan_start_script(&p, nd, &b);
+		snprintf(rel, sizeof(rel), "configs/%s/start.sh", nd->name);
+		rc |= put(o->dir, rel, &b, 0755);
+		if (nd->dhcp_client) {
+			plan_udhcpc_script(&b);
+			snprintf(rel, sizeof(rel), "configs/%s/udhcpc.sh", nd->name);
+			rc |= put(o->dir, rel, &b, 0755);
+		}
+		if (nd->kind == PN_DHCP) {
+			plan_dnsmasq_conf(&p, nd, &b);
+			snprintf(rel, sizeof(rel), "configs/%s/dnsmasq.conf", nd->name);
+			rc |= put(o->dir, rel, &b, 0644);
+		}
+		if (nd->kind == PN_ROUTER) {
+			plan_frr_files(&p, nd, &b, &d);
+			snprintf(rel, sizeof(rel), "configs/%s/frr.conf", nd->name);
+			rc |= put(o->dir, rel, &b, 0644);
+			snprintf(rel, sizeof(rel), "configs/%s/daemons", nd->name);
+			rc |= put(o->dir, rel, &d, 0644);
+			sb_puts(&b, "service integrated-vtysh-config\n");
+			snprintf(rel, sizeof(rel), "configs/%s/vtysh.conf", nd->name);
+			rc |= put(o->dir, rel, &b, 0644);
+		}
+	}
+	if (p.uplink) {
+		struct json *n = node_obj(nodes, "internet", HOST_IMAGE);
+		struct json *binds = json_set(n, "binds", json_arr());
+		json_push(binds, json_str("configs/internet:/etc/netmirror"));
+		struct json *ex = json_set(n, "exec", json_arr());
+		json_push(ex, json_str("sh /etc/netmirror/start.sh"));
+		plan_inet_script(&p, &b);
+		rc |= put(o->dir, "configs/internet/start.sh", &b, 0755);
+	}
+
+	char *y = yaml_dump(top);
+	sb_printf(&b, "# containerlab topology generated by netmirror from a passive capture.\n"
+		      "# Create the bridges first: sudo ./setup-bridges.sh\n"
+		      "# Images can be overridden with NM_HOST_IMAGE, NM_FRR_IMAGE, NM_DHCP_IMAGE.\n"
+		      "# See LIMITATIONS.md for what this lab does not reproduce.\n%s",
+		  y);
+	free(y);
+	rc |= put(o->dir, "topology.clab.yml", &b, 0644);
+	json_free(top);
+
+	sb_puts(&b, "#!/bin/sh\n# Creates the host bridges the lab's L2 segments use (run as root).\nset -e\n");
+	for (size_t i = 0; i < p.segs.n; i++)
+		sb_printf(&b, "ip link show %s >/dev/null 2>&1 || ip link add %s type bridge\n"
+			      "ip link set %s up\n",
+			  p.segs.v[i].bridge, p.segs.v[i].bridge, p.segs.v[i].bridge);
+	rc |= put(o->dir, "setup-bridges.sh", &b, 0755);
+	sb_puts(&b, "#!/bin/sh\n# Removes the host bridges created by setup-bridges.sh (run as root).\n");
+	for (size_t i = 0; i < p.segs.n; i++)
+		sb_printf(&b, "ip link del %s 2>/dev/null || true\n", p.segs.v[i].bridge);
+	rc |= put(o->dir, "teardown-bridges.sh", &b, 0755);
+
+	plan_limitations(&p, "containerlab", &b);
+	rc |= put(o->dir, "LIMITATIONS.md", &b, 0644);
+
+	sb_printf(&b, "# Lab \"%s\"\n\nGenerated by netmirror from a passively observed network.\n\n"
+		      "| Node | Role | Segment(s) | Address(es) |\n|---|---|---|---|\n",
+		  p.lab);
+	for (size_t i = 0; i < p.nodes.n; i++) {
+		const struct pnode *nd = &p.nodes.v[i];
+		sb_printf(&b, "| %s | %s | ", nd->name,
+			  nd->kind == PN_ROUTER ? "router (FRR)" : nd->kind == PN_DHCP ? "DHCP/DNS (dnsmasq)" : "host");
+		for (int k = 0; k < nd->nif; k++)
+			sb_printf(&b, "%s%s", k ? ", " : "", p.segs.v[nd->ifs[k].seg].label);
+		sb_puts(&b, " | ");
+		for (int k = 0; k < nd->nif; k++)
+			sb_printf(&b, "%s%s", k ? ", " : "", nd->dhcp_client ? "DHCP" : nd->ifs[k].addr);
+		sb_puts(&b, " |\n");
+	}
+	sb_printf(&b, "\n## Run\n\n```sh\nsudo ./setup-bridges.sh\nsudo containerlab deploy -t topology.clab.yml\n"
+		      "```\n\n## Check\n\n```sh\n"
+		      "# a DHCP client got a lease and resolves names through the dnsmasq node\n"
+		      "sudo docker exec clab-%s-<host> ip -4 addr show eth1\n"
+		      "sudo docker exec clab-%s-<host> nslookup <name>\n"
+		      "# the gateway answers\n"
+		      "sudo docker exec clab-%s-<host> ping -c 2 <gateway address>\n```\n\n"
+		      "## Clean up\n\n```sh\nsudo containerlab destroy -t topology.clab.yml\n"
+		      "sudo ./teardown-bridges.sh\n```\n\nRead LIMITATIONS.md first.\n",
+		  p.lab, p.lab, p.lab);
+	rc |= put(o->dir, "README.md", &b, 0644);
+	sb_free(&b);
+	sb_free(&d);
+	plan_free(&p);
+	if (rc)
+		return -1;
+	return 0;
+}

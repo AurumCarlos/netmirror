@@ -1,0 +1,26 @@
+# Valgrind suppressions for `make valgrind`.
+#
+# libnl (which libpcap links on some distributions, Ubuntu among them)
+# allocates translation tables in its ELF constructors and frees them in its
+# destructors. The unit tests' forked children leave with _exit(), which runs
+# no destructor, so valgrind reports those tables as possibly lost in the
+# children. They are not netmirror's memory.
+{
+   libnl-constructor-tables
+   Memcheck:Leak
+   match-leak-kinds: possible,reachable
+   fun:malloc
+   fun:strdup
+   fun:__trans_list_add
+   ...
+   fun:call_init*
+}
+{
+   libnl-constructor-tables-calloc
+   Memcheck:Leak
+   match-leak-kinds: possible,reachable
+   fun:calloc
+   fun:__trans_list_add
+   ...
+   fun:call_init*
+}

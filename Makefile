@@ -6,6 +6,8 @@
 #   make valgrind     unit tests and an infer run under valgrind
 #   make fuzz         libFuzzer targets (clang), FUZZ_SECONDS each
 #   make check-netns  namespace test bench with ground truth (root)
+#   make check-labs   deploy the labs exported from the bench (root, docker,
+#                     containerlab; run check-netns first)
 #   make install      PREFIX=/usr/local
 
 CC        ?= gcc
@@ -29,7 +31,7 @@ LIB_OBJ   := $(LIB_SRC:%.c=$(BUILD)/%.o)
 MAIN_OBJ  := $(BUILD)/src/main.o
 TEST_SRC  := $(sort $(wildcard tests/unit/*.c))
 TEST_OBJ  := $(TEST_SRC:%.c=$(BUILD)/%.o)
-TOOLS     := nmscore nmgen vlanbr
+TOOLS     := nmscore nmgen vlanbr mkpcap
 TOOL_BIN  := $(TOOLS:%=$(BUILD)/%)
 FUZZ_SRC  := $(sort $(wildcard fuzz/fuzz_*.c))
 FUZZ_NAMES := $(FUZZ_SRC:fuzz/%.c=%)
@@ -38,7 +40,7 @@ BIN       := $(BUILD)/netmirror
 LIBA      := $(BUILD)/libnetmirror.a
 UNIT      := $(BUILD)/unit_tests
 
-.PHONY: all check asan valgrind fuzz fuzz-build check-netns clean install \
+.PHONY: all check asan valgrind fuzz fuzz-build check-netns check-labs clean install \
         tools unit integration symcheck
 
 all: $(BIN) tools
@@ -90,7 +92,8 @@ asan:
 	  EXTRA_LDFLAGS="-fsanitize=address,undefined" check
 
 valgrind: $(UNIT) $(BIN) $(TOOL_BIN)
-	valgrind --error-exitcode=3 --leak-check=full --errors-for-leak-kinds=all \
+	valgrind --suppressions=tests/valgrind.supp --error-exitcode=3 \
+	  --leak-check=full --errors-for-leak-kinds=all \
 	  --show-leak-kinds=all -q $(UNIT)
 	NM_VALGRIND=1 tests/integration.sh $(BUILD)
 
@@ -113,6 +116,9 @@ fuzz: fuzz-build
 
 check-netns: $(BIN) $(TOOL_BIN)
 	tests/netns/run.sh $(BUILD) all
+
+check-labs: $(BIN)
+	tests/labs/run.sh $(BUILD)
 
 install: $(BIN)
 	install -Dm755 $(BIN) $(DESTDIR)$(PREFIX)/bin/netmirror

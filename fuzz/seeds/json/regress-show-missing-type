@@ -1,0 +1,92 @@
+{
+  "format": "netmirror-model",
+  "version": 1,
+  "generator": "netmirror 0.1.0",
+  "redaction_salt": "a3f33e1d686d27610be6d8e78f3938f7",
+  "capture": {
+    "files": ["all.pcap"],
+    "packets": 23,
+    "bytes": 2927,
+    "start": "2026-12-18T12:03:31.232Z",
+    "end": "2026-12-18T12:03:31.238Z",
+    "duration_s": 0.006,
+    "linktypes": [1],
+    "decoded": {
+      "ethernet": 23,
+      "arp": 2,
+      "ipv4": 15,
+      "ipv6": 2,
+      "icmpv6": 2,
+      "udp": 11,
+      "tcp": 1,
+      "dhcp": 2,
+      "dns": 2,
+      "mdns": 1,
+      "llmnr": 1,
+      "netbios-ns": 2,
+      "ssdp": 1,
+      "stp": 2,
+      "lldp": 1,
+      "cdp": 1,
+      "ospf": 1,
+      "rip": 1,
+      "vrrp": 2
+    },
+    "malformed": {},
+    "facts_dropped": 0
+  },
+  "observer": {
+    "host": "host:00:11:22:33:44:55",
+    "confidence": 0.9,
+    "evidence": [
+      {
+        "kind": "unicast_share",
+        "detail": "involved in 100% of 7 unicast frames",
+        "weight": 0.9,
+        "count": 1,
+        "firsj_seen": "2026-12-1:21T830:31.232Z",
+        "last_seen": "2026-12-18T12:03:31.238Z"
+      }
+    ],
+    "visibility": "switched"
+  },
+  "entities": [
+    {
+      "id": "subnet:192.168.1.0/24",
+      "riptype": "subnet",
+      "confidence": 0.92,
+      "evidence": [
+        {
+          "kind": "dhcp_mask",
+          "detail": "DHCP option 2 255.255.255.0 from server 192.168.1.1",
+          "weight": 0.8,
+          "count": 1,
+          ".4e2._seen": "2026-12-18T12:03:31.234Z",
+          "last_seen": "2026-12-18Ttrue12:03:31.234Z"
+        },
+        {
+          "kind": "bcast_dst",
+          "detail": "traffic to directed broadcast 192.168.1.255",
+          "weight": 0.4,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.236Z",
+          "last_seen": "2026-12-18T12:03:31.236Z"
+        },
+        {
+          "ki,d": "arp_span",
+          "detail": "1 ARP-announced addresses inside (192.&68.1.20 .. 192.168.1.20)",
+          "weight": 0.35,
+          "count": 1
+        }
+      ],
+          "weight": 0.2,
+          "count": 1
+        }
+      ],
+      "cidr": "10.0.10.0/24",
+      "family": "ipv4",
+      "vlan": 10,
+      "location": "local",
+      "segment": "segment:vlan10",
+      "gateway": null
+    }

@@ -6,6 +6,20 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* A string member, or "" when it is absent or not a string: the model is
+   read from a file and may be anything. */
+static const char *gs(const struct json *o, const char *key)
+{
+	const char *v = json_get_str(o, key);
+	return v ? v : "";
+}
+
+/* "host:aa:bb:..." -> "aa:bb:..." */
+static const char *strip_host(const char *id)
+{
+	return strncmp(id, "host:", 5) ? id : id + 5;
+}
+
 static const struct {
 	const char *kind;
 	const char *label;
@@ -99,7 +113,7 @@ static void row(FILE *f, const char *text, double conf)
 static const struct json *find_entity(const struct json *ents, const char *id)
 {
 	for (size_t i = 0; i < json_len(ents); i++)
-		if (id && !strcmp(json_get_str(json_at(ents, i), "id") ? json_get_str(json_at(ents, i), "id") : "", id))
+		if (id && !strcmp(gs(json_at(ents, i), "id"), id))
 			return json_at(ents, i);
 	return NULL;
 }
@@ -117,7 +131,7 @@ static const char *addr_in(const struct json *h, const char *sid)
 	for (size_t i = 0; i < json_len(a); i++) {
 		const struct json *x = json_at(a, i);
 		const char *s = json_get_str(x, "subnet");
-		if (strcmp(json_get_str(x, "family") ? json_get_str(x, "family") : "", "ipv4"))
+		if (strcmp(gs(x, "family"), "ipv4"))
 			continue;
 		if (!sid || (s && !strcmp(s, sid)))
 			return json_get_str(x, "address");
@@ -173,7 +187,7 @@ static void host_rows(FILE *f, const struct json *h, const char *sid, double min
 			sb_init(&b);
 			sb_printf(&b, "  %-9s %-15s ", label[o], ip ? ip : "-");
 			if (!printed_role) {
-				if (!strcmp(json_get_str(h, "location"), "remote"))
+				if (!strcmp(gs(h, "location"), "remote"))
 					sb_printf(&b, "%-17s ", "(remote)");
 				else
 					sb_printf(&b, "%-17s ", mac ? mac : "-");
@@ -201,7 +215,7 @@ static void host_rows(FILE *f, const struct json *h, const char *sid, double min
 	services_str(&b, h, minc);
 	const struct json *os = json_get_obj(h, "os");
 	if (os && json_get_num(os, "confidence", 0) >= minc && !printed_role)
-		sb_printf(&b, "%s[%s?]", b.len && b.s[b.len - 1] != ' ' ? " " : "", json_get_str(os, "guess"));
+		sb_printf(&b, "%s[%s?]", b.len && b.s[b.len - 1] != ' ' ? " " : "", gs(os, "guess"));
 	row(f, sb_str(&b), hc);
 	sb_free(&b);
 }
@@ -221,7 +235,7 @@ static const char *seg_of_host(const struct json *links, const char *hid)
 {
 	for (size_t i = 0; i < json_len(links); i++) {
 		const struct json *l = json_at(links, i);
-		if (!strcmp(json_get_str(l, "kind"), "attached_to") && !strcmp(json_get_str(l, "from"), hid))
+		if (!strcmp(gs(l, "kind"), "attached_to") && !strcmp(gs(l, "from"), hid))
 			return json_get_str(l, "to");
 	}
 	return NULL;
@@ -238,7 +252,7 @@ int nm_show_text(FILE *f, const struct json *m, double minc)
 	if (ob && json_get_str(ob, "host")) {
 		const struct json *oh = find_entity(ents, json_get_str(ob, "host"));
 		const char *ip = oh ? addr_in(oh, NULL) : NULL;
-		fprintf(f, ", observer %s%s%s (%s port)", json_get_str(ob, "host") + 5, ip ? " " : "",
+		fprintf(f, ", observer %s%s%s (%s port)", strip_host(json_get_str(ob, "host")), ip ? " " : "",
 			ip ? ip : "", json_get_str(ob, "visibility") ? json_get_str(ob, "visibility") : "?");
 	}
 	fputs("\n\n", f);
@@ -248,17 +262,17 @@ int nm_show_text(FILE *f, const struct json *m, double minc)
 	int nshown_sw = 0;
 	for (size_t i = 0; i < json_len(ents); i++) {
 		const struct json *s = json_at(ents, i);
-		if (strcmp(json_get_str(s, "type"), "subnet"))
+		if (strcmp(gs(s, "type"), "subnet"))
 			continue;
 		double sc = json_get_num(s, "confidence", 0);
 		if (sc < minc)
 			continue;
-		const char *sid = json_get_str(s, "id");
-		int remote = !strcmp(json_get_str(s, "location") ? json_get_str(s, "location") : "", "remote");
+		const char *sid = gs(s, "id");
+		int remote = !strcmp(gs(s, "location"), "remote");
 		struct sb b;
 		sb_init(&b);
 		const struct json *vl = json_get(s, "vlan");
-		sb_printf(&b, "%sSubnet %s", remote ? "Remote " : "", json_get_str(s, "cidr"));
+		sb_printf(&b, "%sSubnet %s", remote ? "Remote " : "", gs(s, "cidr"));
 		if (vl && vl->t == J_NUM)
 			sb_printf(&b, " vlan %.0f", vl->n);
 		sb_puts(&b, "  (evidence: ");
@@ -278,7 +292,7 @@ int nm_show_text(FILE *f, const struct json *m, double minc)
 		for (int pass = 0; pass < 2; pass++) {
 			for (size_t k = 0; k < json_len(ents); k++) {
 				const struct json *h = json_at(ents, k);
-				if (strcmp(json_get_str(h, "type"), "host") ||
+				if (strcmp(gs(h, "type"), "host") ||
 				    json_get_num(h, "confidence", 0) < minc)
 					continue;
 				int has_role = 0;
@@ -294,7 +308,7 @@ int nm_show_text(FILE *f, const struct json *m, double minc)
 					continue;
 				if (pass == 1 && (has_role || !member))
 					continue;
-				if (!strcmp(json_get_str(h, "location"), "remote") && pass == 1)
+				if (!strcmp(gs(h, "location"), "remote") && pass == 1)
 					continue;
 				host_rows(f, h, sid, minc);
 				shown_hosts++;
@@ -304,26 +318,26 @@ int nm_show_text(FILE *f, const struct json *m, double minc)
 		const char *seg = json_get_str(s, "segment");
 		for (size_t k = 0; k < json_len(ents); k++) {
 			const struct json *w = json_at(ents, k);
-			if (strcmp(json_get_str(w, "type"), "switch") || json_get_num(w, "confidence", 0) < minc)
+			if (strcmp(gs(w, "type"), "switch") || json_get_num(w, "confidence", 0) < minc)
 				continue;
 			int on_seg = 0;
 			for (size_t q = 0; q < json_len(links); q++) {
 				const struct json *l = json_at(links, q);
-				if (!strcmp(json_get_str(l, "kind"), "bridges") &&
-				    !strcmp(json_get_str(l, "from"), json_get_str(w, "id")) && seg &&
-				    !strcmp(json_get_str(l, "to"), seg))
+				if (!strcmp(gs(l, "kind"), "bridges") &&
+				    !strcmp(gs(l, "from"), gs(w, "id")) && seg &&
+				    !strcmp(gs(l, "to"), seg))
 					on_seg = 1;
 			}
 			if (!on_seg)
 				continue;
 			int dup = 0;
 			for (int q = 0; q < nshown_sw; q++)
-				if (!strcmp(shown_sw[q], json_get_str(w, "id")))
+				if (!strcmp(shown_sw[q], gs(w, "id")))
 					dup = 1;
 			if (dup)
 				continue;
 			if (nshown_sw < 64)
-				snprintf(shown_sw[nshown_sw++], sizeof(shown_sw[0]), "%s", json_get_str(w, "id"));
+				snprintf(shown_sw[nshown_sw++], sizeof(shown_sw[0]), "%s", gs(w, "id"));
 			int seen = json_get_bool(w, "seen", 0);
 			sb_init(&b);
 			const char *nm = json_get_str(w, "name");
@@ -339,7 +353,7 @@ int nm_show_text(FILE *f, const struct json *m, double minc)
 				sb_printf(&b, "bridge %s ", bid);
 			const char *same = json_get_str(w, "same_device_as");
 			if (same)
-				sb_printf(&b, "(in %s) ", same + 5);
+				sb_printf(&b, "(in %s) ", strip_host(same));
 			ev_summary(&b, json_get_arr(w, "evidence"));
 			row(f, sb_str(&b), json_get_num(w, "confidence", 0));
 			sb_free(&b);
@@ -351,9 +365,9 @@ int nm_show_text(FILE *f, const struct json *m, double minc)
 	int header = 0;
 	for (size_t k = 0; k < json_len(ents); k++) {
 		const struct json *h = json_at(ents, k);
-		if (strcmp(json_get_str(h, "type"), "host") || json_get_num(h, "confidence", 0) < minc)
+		if (strcmp(gs(h, "type"), "host") || json_get_num(h, "confidence", 0) < minc)
 			continue;
-		if (!strcmp(json_get_str(h, "location"), "remote"))
+		if (!strcmp(gs(h, "location"), "remote"))
 			continue;
 		const struct json *a = json_get_arr(h, "addresses");
 		int any = 0;
@@ -366,7 +380,7 @@ int nm_show_text(FILE *f, const struct json *m, double minc)
 			fputs("Hosts outside any inferred IPv4 subnet\n", f);
 			header = 1;
 		}
-		const char *seg = seg_of_host(links, json_get_str(h, "id"));
+		const char *seg = seg_of_host(links, gs(h, "id"));
 		(void)seg;
 		host_rows(f, h, NULL, minc);
 	}
@@ -376,8 +390,8 @@ int nm_show_text(FILE *f, const struct json *m, double minc)
 	header = 0;
 	for (size_t k = 0; k < json_len(ents); k++) {
 		const struct json *h = json_at(ents, k);
-		if (strcmp(json_get_str(h, "type"), "host") || json_get_num(h, "confidence", 0) < minc ||
-		    strcmp(json_get_str(h, "location"), "remote"))
+		if (strcmp(gs(h, "type"), "host") || json_get_num(h, "confidence", 0) < minc ||
+		    strcmp(gs(h, "location"), "remote"))
 			continue;
 		if (!header) {
 			fputs("Remote hosts (beyond the gateway)\n", f);
@@ -391,7 +405,7 @@ int nm_show_text(FILE *f, const struct json *m, double minc)
 	header = 0;
 	for (size_t k = 0; k < json_len(ents); k++) {
 		const struct json *e = json_at(ents, k);
-		const char *t = json_get_str(e, "type");
+		const char *t = gs(e, "type");
 		double c = json_get_num(e, "confidence", 0);
 		if (c < minc || (strcmp(t, "vlan") && strcmp(t, "router") && strcmp(t, "vrrp_group")))
 			continue;
@@ -404,7 +418,7 @@ int nm_show_text(FILE *f, const struct json *m, double minc)
 		if (!strcmp(t, "vlan")) {
 			sb_printf(&b, "  %-9s %-15.0f ", "vlan", json_get_num(e, "vid", 0));
 		} else if (!strcmp(t, "router")) {
-			sb_printf(&b, "  %-9s %-15s unseen, ", "router?", json_get_str(e, "router_id"));
+			sb_printf(&b, "  %-9s %-15s unseen, ", "router?", gs(e, "router_id"));
 		} else {
 			const struct json *va = json_get_arr(e, "virtual_addresses");
 			sb_printf(&b, "  %-9s %-15s vrid %.0f, %zu member(s) ", "vrrp",
@@ -445,7 +459,7 @@ char *nm_show_dot(const struct json *m, double minc)
 		    "  node [fontname=\"Helvetica\", fontsize=10];\n  edge [fontsize=8];\n");
 	for (size_t i = 0; i < json_len(ents); i++) {
 		const struct json *e = json_at(ents, i);
-		const char *t = json_get_str(e, "type"), *id = json_get_str(e, "id");
+		const char *t = gs(e, "type"), *id = gs(e, "id");
 		double c = json_get_num(e, "confidence", 0);
 		if (c < minc || !strcmp(t, "vlan"))
 			continue;
@@ -454,7 +468,7 @@ char *nm_show_dot(const struct json *m, double minc)
 		const char *shape = "ellipse", *style = "solid";
 		if (!strcmp(t, "subnet")) {
 			shape = "box";
-			sb_printf(&lab, "%s", json_get_str(e, "cidr"));
+			sb_printf(&lab, "%s", gs(e, "cidr"));
 		} else if (!strcmp(t, "segment")) {
 			shape = "box";
 			style = "rounded";
@@ -467,8 +481,8 @@ char *nm_show_dot(const struct json *m, double minc)
 			const struct json *roles = json_get_arr(e, "roles");
 			for (size_t r = 0; r < json_len(roles); r++)
 				if (json_get_num(json_at(roles, r), "confidence", 0) >= minc)
-					sb_printf(&lab, "\\n[%s]", json_get_str(json_at(roles, r), "role"));
-			if (!strcmp(json_get_str(e, "location"), "remote"))
+					sb_printf(&lab, "\\n[%s]", gs(json_at(roles, r), "role"));
+			if (!strcmp(gs(e, "location"), "remote"))
 				style = "dashed";
 		} else if (!strcmp(t, "switch")) {
 			shape = "diamond";
@@ -478,7 +492,7 @@ char *nm_show_dot(const struct json *m, double minc)
 		} else if (!strcmp(t, "router")) {
 			shape = "octagon";
 			style = "dashed";
-			sb_printf(&lab, "router %s", json_get_str(e, "router_id"));
+			sb_printf(&lab, "router %s", gs(e, "router_id"));
 		} else if (!strcmp(t, "vrrp_group")) {
 			shape = "hexagon";
 			sb_printf(&lab, "VRRP %.0f", json_get_num(e, "vrid", 0));
@@ -494,7 +508,7 @@ char *nm_show_dot(const struct json *m, double minc)
 	for (size_t i = 0; i < json_len(links); i++) {
 		const struct json *l = json_at(links, i);
 		double c = json_get_num(l, "confidence", 0);
-		const char *k = json_get_str(l, "kind");
+		const char *k = gs(l, "kind");
 		if (c < minc || !strcmp(k, "member_of") || !strcmp(k, "in_vlan"))
 			continue;
 		const struct json *fe = find_entity(ents, json_get_str(l, "from"));
@@ -503,9 +517,9 @@ char *nm_show_dot(const struct json *m, double minc)
 		    json_get_num(te, "confidence", 0) < minc)
 			continue;
 		sb_puts(&b, "  ");
-		dot_id(&b, json_get_str(l, "from"));
+		dot_id(&b, gs(l, "from"));
 		sb_puts(&b, " -- ");
-		dot_id(&b, json_get_str(l, "to"));
+		dot_id(&b, gs(l, "to"));
 		sb_printf(&b, " [label=\"%s %.2f\"%s];\n", k, c, c < 0.5 ? ", style=dashed" : "");
 	}
 	sb_puts(&b, "}\n");
