@@ -17,7 +17,7 @@ fails=0
 checks=0
 
 if [ "${NM_VALGRIND:-0}" = 1 ]; then
-	run() { valgrind -q --suppressions="$HERE/valgrind.supp" --error-exitcode=3 --leak-check=full --errors-for-leak-kinds=all --show-leak-kinds=all "$NM" "$@"; }
+	run() { valgrind -q --num-callers=50 --suppressions="$HERE/valgrind.supp" --error-exitcode=3 --leak-check=full --errors-for-leak-kinds=all --show-leak-kinds=all "$NM" "$@"; }
 else
 	run() { "$NM" "$@"; }
 fi

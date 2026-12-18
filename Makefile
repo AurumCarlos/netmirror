@@ -92,7 +92,7 @@ asan:
 	  EXTRA_LDFLAGS="-fsanitize=address,undefined" check
 
 valgrind: $(UNIT) $(BIN) $(TOOL_BIN)
-	valgrind --suppressions=tests/valgrind.supp --error-exitcode=3 \
+	valgrind --num-callers=50 --suppressions=tests/valgrind.supp --error-exitcode=3 \
 	  --leak-check=full --errors-for-leak-kinds=all \
 	  --show-leak-kinds=all -q $(UNIT)
 	NM_VALGRIND=1 tests/integration.sh $(BUILD)

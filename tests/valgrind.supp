@@ -29,7 +29,9 @@
 # through libibverbs and libnl when a capture is created. Those libraries
 # keep what they found in process-wide caches they never free, even after
 # pcap_close(); valgrind reports them as reachable or possibly lost. Only
-# allocations made under pcap_create are matched.
+# allocations made under pcap_create are matched (valgrind runs with
+# --num-callers=50 so that the frame is in the recorded stack; the dlopen of
+# libibverbs' driver plugins is deep).
 {
    libpcap-probe-caches-under-pcap_create
    Memcheck:Leak
