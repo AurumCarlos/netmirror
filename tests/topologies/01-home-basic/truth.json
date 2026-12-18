@@ -1,0 +1,23 @@
+{
+  "topology": "01-home-basic",
+  "description": "Home router with NAT, DHCP and DNS; three DHCP clients and a NAS with a static address; observer on an ordinary switch port.",
+  "min_f1": 0.8,
+  "subnets": [
+    { "cidr": "192.168.1.0/24", "vlan": null, "location": "local" }
+  ],
+  "vlans": [],
+  "hosts": [
+    { "mac": "02:00:00:01:00:01", "addresses": ["192.168.1.1"], "names": [],
+      "roles": [ { "role": "gateway", "subnet": "192.168.1.0/24" }, { "role": "dhcp_server" }, { "role": "dns_server" } ],
+      "services": [] },
+    { "mac": "02:00:00:01:00:10", "addresses": ["192.168.1.110"], "names": ["laptop"], "roles": [], "services": [] },
+    { "mac": "02:00:00:01:00:11", "addresses": ["192.168.1.111"], "names": ["pixel-7"], "roles": [], "services": [] },
+    { "mac": "02:00:00:01:00:12", "addresses": ["192.168.1.112"], "names": ["living-tv"], "roles": [], "services": [] },
+    { "mac": "02:00:00:01:00:20", "addresses": ["192.168.1.20"], "names": [], "roles": [],
+      "services": [ { "proto": "tcp", "port": 80 } ] }
+  ],
+  "remote_hosts": [],
+  "switches": [],
+  "vrrp_groups": [],
+  "routers": []
+}

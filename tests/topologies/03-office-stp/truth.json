@@ -1,0 +1,28 @@
+{
+  "topology": "03-office-stp",
+  "description": "Office LAN: STP root switch never seen directly, access switch with LLDP, a silent unmanaged switch, a separate DHCP/DNS server; observer on an ordinary port.",
+  "min_f1": 0.75,
+  "subnets": [
+    { "cidr": "10.20.0.0/24", "vlan": null, "location": "local" }
+  ],
+  "vlans": [],
+  "hosts": [
+    { "mac": "02:00:00:03:00:01", "addresses": ["10.20.0.1"], "names": [],
+      "roles": [ { "role": "gateway", "subnet": "10.20.0.0/24" } ], "services": [] },
+    { "mac": "02:00:00:03:00:05", "addresses": ["10.20.0.5"], "names": [],
+      "roles": [ { "role": "dhcp_server" }, { "role": "dns_server" } ], "services": [] },
+    { "mac": "02:00:00:03:01:01", "addresses": ["10.20.0.101"], "names": ["pc-101"], "roles": [], "services": [] },
+    { "mac": "02:00:00:03:01:02", "addresses": ["10.20.0.102"], "names": ["pc-102"], "roles": [], "services": [] },
+    { "mac": "02:00:00:03:01:03", "addresses": ["10.20.0.103"], "names": ["pc-103"], "roles": [], "services": [] },
+    { "mac": "02:00:00:03:01:04", "addresses": ["10.20.0.104"], "names": ["pc-104"], "roles": [], "services": [] },
+    { "mac": "02:00:00:03:00:50", "addresses": ["10.20.0.50"], "names": [], "roles": [], "services": [] }
+  ],
+  "remote_hosts": [],
+  "switches": [
+    { "name": "core-sw", "mac": "02:00:00:03:0f:01", "bridge_id": "4096/02:00:00:03:0f:01" },
+    { "name": "acc-sw", "mac": "02:00:00:03:0f:02", "bridge_id": "32768/02:00:00:03:0f:02" },
+    { "name": "dumb-sw", "mac": "02:00:00:03:0f:03", "note": "unmanaged, sends nothing: undetectable" }
+  ],
+  "vrrp_groups": [],
+  "routers": []
+}

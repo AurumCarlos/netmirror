@@ -1,0 +1,1781 @@
+{
+  "format": "netmirror-model",
+  "version": 1,
+  "generator": "netmirror 0.1.0",
+  "redaction_salt": "0123456789abcdef0123456789abcdef",
+  "capture": {
+    "files": [
+      "capture-1"
+    ],
+    "packets": 23,
+    "bytes": 2927,
+    "start": "2026-12-18T12:03:31.232Z",
+    "end": "2026-12-18T12:03:31.238Z",
+    "duration_s": 0.006,
+    "linktypes": [
+      1
+    ],
+    "decoded": {
+      "ethernet": 23,
+      "arp": 2,
+      "ipv4": 15,
+      "ipv6": 2,
+      "icmpv6": 2,
+      "udp": 11,
+      "tcp": 1,
+      "dhcp": 2,
+      "dns": 2,
+      "mdns": 1,
+      "llmnr": 1,
+      "netbios-ns": 2,
+      "ssdp": 1,
+      "stp": 2,
+      "lldp": 1,
+      "cdp": 1,
+      "ospf": 1,
+      "rip": 1,
+      "vrrp": 2
+    },
+    "malformed": {},
+    "facts_dropped": 0
+  },
+  "observer": {
+    "host": "host:02:2c:53:d7:ef:37",
+    "confidence": 0.9,
+    "evidence": [
+      {
+        "kind": "unicast_share",
+        "detail": "involved in 100% of 7 unicast frames",
+        "weight": 0.9,
+        "count": 1,
+        "first_seen": "2026-12-18T12:03:31.232Z",
+        "last_seen": "2026-12-18T12:03:31.238Z"
+      }
+    ],
+    "visibility": "switched"
+  },
+  "entities": [
+    {
+      "id": "subnet:192.168.1.0/24",
+      "type": "subnet",
+      "confidence": 0.92,
+      "evidence": [
+        {
+          "kind": "dhcp_mask",
+          "detail": "DHCP option 1 255.255.255.0 from server 192.168.1.1",
+          "weight": 0.8,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.234Z",
+          "last_seen": "2026-12-18T12:03:31.234Z"
+        },
+        {
+          "kind": "bcast_dst",
+          "detail": "traffic to directed broadcast 192.168.1.255",
+          "weight": 0.4,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.236Z",
+          "last_seen": "2026-12-18T12:03:31.236Z"
+        },
+        {
+          "kind": "arp_span",
+          "detail": "1 ARP-announced addresses inside (192.168.1.20 .. 192.168.1.20)",
+          "weight": 0.35,
+          "count": 1
+        }
+      ],
+      "cidr": "192.168.1.0/24",
+      "family": "ipv4",
+      "vlan": null,
+      "location": "local",
+      "segment": "segment:untagged",
+      "gateway": "host:02:b4:db:c6:f0:c2"
+    },
+    {
+      "id": "subnet:10.0.0.0/24",
+      "type": "subnet",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "kind": "ospf_mask",
+          "detail": "OSPF hello network mask 255.255.255.0 from 10.0.0.1",
+          "weight": 0.7,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.238Z",
+          "last_seen": "2026-12-18T12:03:31.238Z"
+        }
+      ],
+      "cidr": "10.0.0.0/24",
+      "family": "ipv4",
+      "vlan": null,
+      "location": "local",
+      "segment": "segment:untagged",
+      "gateway": null
+    },
+    {
+      "id": "subnet:2001:db8:a4c6:ad1b::/64",
+      "type": "subnet",
+      "confidence": 0.85,
+      "evidence": [
+        {
+          "kind": "ra_prefix",
+          "detail": "IPv6 router advertisement prefix 2001:db8:a4c6:ad1b::/64 from 02:b4:db:c6:f0:c2",
+          "weight": 0.85,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.237Z",
+          "last_seen": "2026-12-18T12:03:31.237Z"
+        }
+      ],
+      "cidr": "2001:db8:a4c6:ad1b::/64",
+      "family": "ipv6",
+      "vlan": null,
+      "location": "local",
+      "segment": "segment:untagged",
+      "gateway": "host:02:b4:db:c6:f0:c2"
+    },
+    {
+      "id": "subnet:10.0.10.0/24@vlan10",
+      "type": "subnet",
+      "confidence": 0.2,
+      "evidence": [
+        {
+          "kind": "arp_span",
+          "detail": "1 ARP-announced addresses in 10.0.10.5 .. 10.0.10.5, /24 assumed",
+          "weight": 0.2,
+          "count": 1
+        }
+      ],
+      "cidr": "10.0.10.0/24",
+      "family": "ipv4",
+      "vlan": 10,
+      "location": "local",
+      "segment": "segment:vlan10",
+      "gateway": null
+    },
+    {
+      "id": "subnet:172.16.5.0/24",
+      "type": "subnet",
+      "confidence": 0.45,
+      "evidence": [
+        {
+          "kind": "rip_route",
+          "detail": "RIPv2 route from 10.0.0.1, metric 2",
+          "weight": 0.45,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.238Z",
+          "last_seen": "2026-12-18T12:03:31.238Z"
+        }
+      ],
+      "cidr": "172.16.5.0/24",
+      "family": "ipv4",
+      "vlan": null,
+      "location": "remote",
+      "segment": null,
+      "gateway": null
+    },
+    {
+      "id": "subnet:172.16.6.0/24",
+      "type": "subnet",
+      "confidence": 0.45,
+      "evidence": [
+        {
+          "kind": "rip_route",
+          "detail": "RIPv2 route from 10.0.0.1, metric 3",
+          "weight": 0.45,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.238Z",
+          "last_seen": "2026-12-18T12:03:31.238Z"
+        }
+      ],
+      "cidr": "172.16.6.0/24",
+      "family": "ipv4",
+      "vlan": null,
+      "location": "remote",
+      "segment": null,
+      "gateway": null
+    },
+    {
+      "id": "segment:untagged",
+      "type": "segment",
+      "confidence": 0.99,
+      "evidence": [
+        {
+          "kind": "untagged_frames",
+          "detail": "untagged frames on the capture interface",
+          "weight": 0.95,
+          "count": 23,
+          "first_seen": "2026-12-18T12:03:31.232Z",
+          "last_seen": "2026-12-18T12:03:31.238Z"
+        }
+      ],
+      "vlan": null
+    },
+    {
+      "id": "vlan:10",
+      "type": "vlan",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "kind": "dot1q_tag",
+          "detail": "1 frames tagged with 802.1Q VLAN 10",
+          "weight": 0.9,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.232Z",
+          "last_seen": "2026-12-18T12:03:31.232Z"
+        }
+      ],
+      "vid": 10
+    },
+    {
+      "id": "segment:vlan10",
+      "type": "segment",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "kind": "dot1q_tag",
+          "detail": "1 frames tagged with 802.1Q VLAN 10",
+          "weight": 0.9,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.232Z",
+          "last_seen": "2026-12-18T12:03:31.232Z"
+        }
+      ],
+      "vlan": 10
+    },
+    {
+      "id": "vlan:20",
+      "type": "vlan",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "kind": "dot1q_tag",
+          "detail": "1 frames tagged with 802.1Q VLAN 20",
+          "weight": 0.9,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.232Z",
+          "last_seen": "2026-12-18T12:03:31.232Z"
+        }
+      ],
+      "vid": 20
+    },
+    {
+      "id": "segment:vlan20",
+      "type": "segment",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "kind": "dot1q_tag",
+          "detail": "1 frames tagged with 802.1Q VLAN 20",
+          "weight": 0.9,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.232Z",
+          "last_seen": "2026-12-18T12:03:31.232Z"
+        }
+      ],
+      "vlan": 20
+    },
+    {
+      "id": "host:02:b4:db:c6:f0:c2",
+      "type": "host",
+      "confidence": 0.99,
+      "evidence": [
+        {
+          "kind": "l2_tx",
+          "detail": "sent 5 frames",
+          "weight": 0.9,
+          "count": 5,
+          "first_seen": "2026-12-18T12:03:31.234Z",
+          "last_seen": "2026-12-18T12:03:31.237Z"
+        }
+      ],
+      "mac": "02:b4:db:c6:f0:c2",
+      "location": "local",
+      "virtual": false,
+      "vlans": [
+        null
+      ],
+      "addresses": [
+        {
+          "address": "192.168.1.1",
+          "confidence": 0.91,
+          "evidence": [
+            {
+              "kind": "ip_src",
+              "detail": "source of 4 IPv4 packets from 192.168.1.1 (100% of them)",
+              "weight": 0.7,
+              "count": 4,
+              "first_seen": "2026-12-18T12:03:31.234Z",
+              "last_seen": "2026-12-18T12:03:31.236Z"
+            }
+          ],
+          "family": "ipv4",
+          "subnet": "subnet:192.168.1.0/24"
+        },
+        {
+          "address": "fe80::2ce0:1d29:b7b0:77ce",
+          "confidence": 0.6,
+          "evidence": [
+            {
+              "kind": "ip6_src",
+              "detail": "source of 1 IPv6 packets from fe80::2ce0:1d29:b7b0:77ce",
+              "weight": 0.6,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.237Z",
+              "last_seen": "2026-12-18T12:03:31.237Z"
+            }
+          ],
+          "family": "ipv6"
+        }
+      ],
+      "names": [],
+      "roles": [
+        {
+          "role": "gateway",
+          "subnet": "subnet:192.168.1.0/24",
+          "confidence": 0.93,
+          "evidence": [
+            {
+              "kind": "offlink_dst_mac",
+              "detail": "100% of frames to 1 off-subnet addresses go to this MAC",
+              "weight": 0.75,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.237Z",
+              "last_seen": "2026-12-18T12:03:31.237Z"
+            },
+            {
+              "kind": "dhcp_router",
+              "detail": "DHCP option 3 router 192.168.1.1",
+              "weight": 0.7,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.234Z",
+              "last_seen": "2026-12-18T12:03:31.234Z"
+            }
+          ]
+        },
+        {
+          "role": "dns_server",
+          "subnet": "subnet:192.168.1.0/24",
+          "confidence": 0.92,
+          "evidence": [
+            {
+              "kind": "dns_response",
+              "detail": "2 DNS responses from 192.168.1.1 to 1 client(s)",
+              "weight": 0.7,
+              "count": 2,
+              "first_seen": "2026-12-18T12:03:31.235Z",
+              "last_seen": "2026-12-18T12:03:31.235Z"
+            },
+            {
+              "kind": "dhcp_dns",
+              "detail": "DHCP option 6 DNS server 192.168.1.1",
+              "weight": 0.5,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.234Z",
+              "last_seen": "2026-12-18T12:03:31.234Z"
+            }
+          ]
+        },
+        {
+          "role": "dhcp_server",
+          "subnet": "subnet:192.168.1.0/24",
+          "config": {
+            "netmask": "255.255.255.0",
+            "routers": [
+              "192.168.1.1"
+            ],
+            "dns_servers": [
+              "192.168.1.1",
+              "192.0.2.15"
+            ],
+            "domain": "domain-5e61",
+            "lease_time": 43200,
+            "addresses_seen_low": "192.168.1.20",
+            "addresses_seen_high": "192.168.1.20",
+            "relayed": false,
+            "leases": [
+              {
+                "mac": "02:2c:53:d7:ef:37",
+                "address": "192.168.1.20"
+              }
+            ]
+          },
+          "confidence": 0.85,
+          "evidence": [
+            {
+              "kind": "dhcp_ack",
+              "detail": "DHCPACK, server id 192.168.1.1",
+              "weight": 0.85,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.234Z",
+              "last_seen": "2026-12-18T12:03:31.234Z"
+            }
+          ]
+        },
+        {
+          "role": "gateway",
+          "subnet": "subnet:2001:db8:a4c6:ad1b::/64",
+          "confidence": 0.7,
+          "evidence": [
+            {
+              "kind": "ra_router",
+              "detail": "IPv6 router advertisement from fe80::2ce0:1d29:b7b0:77ce, router lifetime 1800 s",
+              "weight": 0.7,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.237Z",
+              "last_seen": "2026-12-18T12:03:31.237Z"
+            }
+          ]
+        }
+      ],
+      "services": [
+        {
+          "name": "upnp:InternetGatewayDevice",
+          "proto": "tcp",
+          "port": 49152,
+          "upnp_type": "urn:schemas-upnp-org:device:InternetGatewayDevice:1",
+          "info": "domain-c454",
+          "confidence": 0.6,
+          "evidence": [
+            {
+              "kind": "ssdp_notify",
+              "detail": "SSDP urn:schemas-upnp-org:device:InternetGatewayDevice:1 from 192.168.1.1",
+              "weight": 0.6,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.236Z",
+              "last_seen": "2026-12-18T12:03:31.236Z"
+            }
+          ]
+        }
+      ],
+      "addressing": {
+        "method": "static",
+        "confidence": 0.2,
+        "evidence": [
+          {
+            "kind": "no_dhcp",
+            "detail": "address in use, no DHCP exchange seen in 0 s of capture",
+            "weight": 0.2,
+            "count": 1,
+            "first_seen": "2026-12-18T12:03:31.232Z",
+            "last_seen": "2026-12-18T12:03:31.238Z"
+          }
+        ]
+      },
+      "os": {
+        "guess": "Unix-like",
+        "confidence": 0.19,
+        "evidence": [
+          {
+            "kind": "ip_ttl",
+            "detail": "highest IPv4 TTL from 192.168.1.1 is 64 (initial 64)",
+            "weight": 0.1,
+            "count": 4,
+            "first_seen": "2026-12-18T12:03:31.234Z",
+            "last_seen": "2026-12-18T12:03:31.236Z"
+          }
+        ],
+        "alternatives": []
+      }
+    },
+    {
+      "id": "host:02:ed:8e:59:ac:31",
+      "type": "host",
+      "confidence": 0.97,
+      "evidence": [
+        {
+          "kind": "l2_tx",
+          "detail": "sent 2 frames",
+          "weight": 0.9,
+          "count": 2,
+          "first_seen": "2026-12-18T12:03:31.238Z",
+          "last_seen": "2026-12-18T12:03:31.238Z"
+        }
+      ],
+      "mac": "02:ed:8e:59:ac:31",
+      "location": "local",
+      "virtual": false,
+      "vlans": [
+        null
+      ],
+      "addresses": [
+        {
+          "address": "10.0.0.1",
+          "confidence": 0.84,
+          "evidence": [
+            {
+              "kind": "ip_src",
+              "detail": "source of 2 IPv4 packets from 10.0.0.1 (100% of them)",
+              "weight": 0.7,
+              "count": 2,
+              "first_seen": "2026-12-18T12:03:31.238Z",
+              "last_seen": "2026-12-18T12:03:31.238Z"
+            }
+          ],
+          "family": "ipv4",
+          "subnet": "subnet:10.0.0.0/24"
+        }
+      ],
+      "names": [],
+      "roles": [
+        {
+          "role": "router",
+          "subnet": null,
+          "config": {
+            "router_id": "203.0.113.36",
+            "ospf": {
+              "area": "0.0.0.0",
+              "netmask": "255.255.255.0",
+              "hello_interval": 10,
+              "dead_interval": 40,
+              "priority": 1
+            },
+            "rip": {
+              "version": 2,
+              "routes": [
+                {
+                  "prefix": "172.16.5.0/24",
+                  "metric": 2
+                },
+                {
+                  "prefix": "172.16.6.0/24",
+                  "metric": 3
+                }
+              ]
+            }
+          },
+          "confidence": 0.97,
+          "evidence": [
+            {
+              "kind": "ospf_hello",
+              "detail": "OSPF hello, router id 203.0.113.36, area 0.0.0.0",
+              "weight": 0.85,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.238Z",
+              "last_seen": "2026-12-18T12:03:31.238Z"
+            },
+            {
+              "kind": "rip_response",
+              "detail": "RIPv2 response from 10.0.0.1 with 2 route(s)",
+              "weight": 0.8,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.238Z",
+              "last_seen": "2026-12-18T12:03:31.238Z"
+            }
+          ]
+        }
+      ],
+      "services": [],
+      "addressing": {
+        "method": "static",
+        "confidence": 0.2,
+        "evidence": [
+          {
+            "kind": "no_dhcp",
+            "detail": "address in use, no DHCP exchange seen in 0 s of capture",
+            "weight": 0.2,
+            "count": 1,
+            "first_seen": "2026-12-18T12:03:31.232Z",
+            "last_seen": "2026-12-18T12:03:31.238Z"
+          }
+        ]
+      },
+      "os": null
+    },
+    {
+      "id": "host:ip:10.0.0.2",
+      "type": "host",
+      "confidence": 0.6,
+      "evidence": [
+        {
+          "kind": "referenced",
+          "detail": "only known by address, from other hosts' configuration or traffic",
+          "weight": 0.6,
+          "count": 1
+        }
+      ],
+      "mac": null,
+      "location": "local",
+      "virtual": false,
+      "vlans": [
+        null
+      ],
+      "addresses": [
+        {
+          "address": "10.0.0.2",
+          "confidence": 0.6,
+          "evidence": [
+            {
+              "kind": "referenced",
+              "detail": "address by which other hosts' configuration or traffic refers to this host",
+              "weight": 0.6,
+              "count": 1
+            }
+          ],
+          "family": "ipv4",
+          "subnet": "subnet:10.0.0.0/24"
+        }
+      ],
+      "names": [],
+      "roles": [
+        {
+          "role": "router",
+          "subnet": null,
+          "confidence": 0.6,
+          "evidence": [
+            {
+              "kind": "vrrp_advert",
+              "detail": "sends VRRP advertisements for VRID 10",
+              "weight": 0.6,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.238Z",
+              "last_seen": "2026-12-18T12:03:31.238Z"
+            }
+          ]
+        }
+      ],
+      "services": [],
+      "addressing": null,
+      "os": null
+    },
+    {
+      "id": "host:ip:10.0.0.3",
+      "type": "host",
+      "confidence": 0.6,
+      "evidence": [
+        {
+          "kind": "referenced",
+          "detail": "only known by address, from other hosts' configuration or traffic",
+          "weight": 0.6,
+          "count": 1
+        }
+      ],
+      "mac": null,
+      "location": "local",
+      "virtual": false,
+      "vlans": [
+        null
+      ],
+      "addresses": [
+        {
+          "address": "10.0.0.3",
+          "confidence": 0.6,
+          "evidence": [
+            {
+              "kind": "referenced",
+              "detail": "address by which other hosts' configuration or traffic refers to this host",
+              "weight": 0.6,
+              "count": 1
+            }
+          ],
+          "family": "ipv4",
+          "subnet": "subnet:10.0.0.0/24"
+        }
+      ],
+      "names": [],
+      "roles": [
+        {
+          "role": "router",
+          "subnet": null,
+          "confidence": 0.6,
+          "evidence": [
+            {
+              "kind": "vrrp_advert",
+              "detail": "sends VRRP advertisements for VRID 11",
+              "weight": 0.6,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.238Z",
+              "last_seen": "2026-12-18T12:03:31.238Z"
+            }
+          ]
+        }
+      ],
+      "services": [],
+      "addressing": null,
+      "os": null
+    },
+    {
+      "id": "host:ip:10.0.0.252",
+      "type": "host",
+      "confidence": 0,
+      "evidence": [
+        {
+          "kind": "referenced",
+          "detail": "only known by address, from other hosts' configuration or traffic",
+          "weight": 0.01,
+          "count": 1
+        }
+      ],
+      "mac": null,
+      "location": "local",
+      "virtual": false,
+      "vlans": [
+        null
+      ],
+      "addresses": [
+        {
+          "address": "10.0.0.252",
+          "confidence": 0.3,
+          "evidence": [
+            {
+              "kind": "referenced",
+              "detail": "address by which other hosts' configuration or traffic refers to this host",
+              "weight": 0.3,
+              "count": 1
+            }
+          ],
+          "family": "ipv4",
+          "subnet": "subnet:10.0.0.0/24"
+        }
+      ],
+      "names": [],
+      "roles": [],
+      "services": [],
+      "addressing": null,
+      "os": null
+    },
+    {
+      "id": "host:ip:10.0.0.253",
+      "type": "host",
+      "confidence": 0,
+      "evidence": [
+        {
+          "kind": "referenced",
+          "detail": "only known by address, from other hosts' configuration or traffic",
+          "weight": 0.01,
+          "count": 1
+        }
+      ],
+      "mac": null,
+      "location": "local",
+      "virtual": false,
+      "vlans": [
+        null
+      ],
+      "addresses": [
+        {
+          "address": "10.0.0.253",
+          "confidence": 0.3,
+          "evidence": [
+            {
+              "kind": "referenced",
+              "detail": "address by which other hosts' configuration or traffic refers to this host",
+              "weight": 0.3,
+              "count": 1
+            }
+          ],
+          "family": "ipv4",
+          "subnet": "subnet:10.0.0.0/24"
+        }
+      ],
+      "names": [],
+      "roles": [],
+      "services": [],
+      "addressing": null,
+      "os": null
+    },
+    {
+      "id": "host:ip:10.0.0.254",
+      "type": "host",
+      "confidence": 0,
+      "evidence": [
+        {
+          "kind": "referenced",
+          "detail": "only known by address, from other hosts' configuration or traffic",
+          "weight": 0.01,
+          "count": 1
+        }
+      ],
+      "mac": null,
+      "location": "local",
+      "virtual": false,
+      "vlans": [
+        null
+      ],
+      "addresses": [
+        {
+          "address": "10.0.0.254",
+          "confidence": 0.3,
+          "evidence": [
+            {
+              "kind": "referenced",
+              "detail": "address by which other hosts' configuration or traffic refers to this host",
+              "weight": 0.3,
+              "count": 1
+            }
+          ],
+          "family": "ipv4",
+          "subnet": "subnet:10.0.0.0/24"
+        }
+      ],
+      "names": [],
+      "roles": [],
+      "services": [],
+      "addressing": null,
+      "os": null
+    },
+    {
+      "id": "host:02:2c:53:d7:ef:37",
+      "type": "host",
+      "confidence": 0.99,
+      "evidence": [
+        {
+          "kind": "l2_tx",
+          "detail": "sent 6 frames",
+          "weight": 0.9,
+          "count": 6,
+          "first_seen": "2026-12-18T12:03:31.232Z",
+          "last_seen": "2026-12-18T12:03:31.237Z"
+        }
+      ],
+      "mac": "02:2c:53:d7:ef:37",
+      "location": "local",
+      "virtual": false,
+      "vlans": [
+        null,
+        10,
+        20
+      ],
+      "addresses": [
+        {
+          "address": "192.168.1.20",
+          "confidence": 0.99,
+          "evidence": [
+            {
+              "kind": "arp",
+              "detail": "ARP sender 192.168.1.20",
+              "weight": 0.85,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.232Z",
+              "last_seen": "2026-12-18T12:03:31.232Z"
+            },
+            {
+              "kind": "dhcp_lease",
+              "detail": "DHCP ACK assigned 192.168.1.20",
+              "weight": 0.8,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.234Z",
+              "last_seen": "2026-12-18T12:03:31.234Z"
+            },
+            {
+              "kind": "ip_src",
+              "detail": "source of 1 IPv4 packets from 192.168.1.20 (100% of them)",
+              "weight": 0.7,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.237Z",
+              "last_seen": "2026-12-18T12:03:31.237Z"
+            }
+          ],
+          "family": "ipv4",
+          "subnet": "subnet:192.168.1.0/24"
+        },
+        {
+          "address": "10.0.10.5",
+          "confidence": 0.85,
+          "evidence": [
+            {
+              "kind": "arp",
+              "detail": "ARP sender 10.0.10.5",
+              "weight": 0.85,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.232Z",
+              "last_seen": "2026-12-18T12:03:31.232Z"
+            }
+          ],
+          "family": "ipv4",
+          "subnet": "subnet:10.0.10.0/24@vlan10"
+        },
+        {
+          "address": "10.1.1.1",
+          "confidence": 0.7,
+          "evidence": [
+            {
+              "kind": "ip_src",
+              "detail": "source of 1 IPv4 packets from 10.1.1.1 (100% of them)",
+              "weight": 0.7,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.232Z",
+              "last_seen": "2026-12-18T12:03:31.232Z"
+            }
+          ],
+          "family": "ipv4",
+          "subnet": null
+        },
+        {
+          "address": "fe80::9af:6b88:eac2:d1e2",
+          "confidence": 0.92,
+          "evidence": [
+            {
+              "kind": "ndp",
+              "detail": "neighbor discovery for fe80::9af:6b88:eac2:d1e2",
+              "weight": 0.8,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.237Z",
+              "last_seen": "2026-12-18T12:03:31.237Z"
+            },
+            {
+              "kind": "ip6_src",
+              "detail": "source of 1 IPv6 packets from fe80::9af:6b88:eac2:d1e2",
+              "weight": 0.6,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.237Z",
+              "last_seen": "2026-12-18T12:03:31.237Z"
+            }
+          ],
+          "family": "ipv6"
+        }
+      ],
+      "names": [
+        {
+          "name": "name-78c1",
+          "sources": [
+            "dhcp",
+            "dhcp-fqdn"
+          ],
+          "fqdn": "domain-841d",
+          "confidence": 0.82,
+          "evidence": [
+            {
+              "kind": "dhcp_hostname",
+              "detail": "DHCP option 12 hostname \"name-78c1\" (192.168.1.20)",
+              "weight": 0.6,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.235Z",
+              "last_seen": "2026-12-18T12:03:31.235Z"
+            },
+            {
+              "kind": "dhcp_fqdn",
+              "detail": "DHCP option 81 FQDN \"domain-841d\" (192.168.1.20)",
+              "weight": 0.55,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.235Z",
+              "last_seen": "2026-12-18T12:03:31.235Z"
+            }
+          ]
+        },
+        {
+          "name": "name-9de3",
+          "sources": [
+            "dhcp",
+            "dns-ptr"
+          ],
+          "fqdn": "domain-3057",
+          "confidence": 0.8,
+          "evidence": [
+            {
+              "kind": "dhcp_hostname",
+              "detail": "DHCP option 12 hostname \"name-9de3\" (192.168.1.20)",
+              "weight": 0.6,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.234Z",
+              "last_seen": "2026-12-18T12:03:31.234Z"
+            },
+            {
+              "kind": "dns_ptr",
+              "detail": "DNS PTR answer \"domain-3057\" (192.168.1.20)",
+              "weight": 0.5,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.235Z",
+              "last_seen": "2026-12-18T12:03:31.235Z"
+            }
+          ]
+        }
+      ],
+      "roles": [],
+      "services": [],
+      "addressing": {
+        "method": "dhcp",
+        "confidence": 0.94,
+        "evidence": [
+          {
+            "kind": "dhcp_lease",
+            "detail": "DHCP ACK assigned 192.168.1.20",
+            "weight": 0.8,
+            "count": 1,
+            "first_seen": "2026-12-18T12:03:31.234Z",
+            "last_seen": "2026-12-18T12:03:31.234Z"
+          },
+          {
+            "kind": "dhcp_client",
+            "detail": "sent DHCP client messages",
+            "weight": 0.7,
+            "count": 1,
+            "first_seen": "2026-12-18T12:03:31.235Z",
+            "last_seen": "2026-12-18T12:03:31.235Z"
+          }
+        ]
+      },
+      "os": {
+        "guess": "Linux",
+        "confidence": 0.47,
+        "evidence": [
+          {
+            "kind": "tcp_syn_fp",
+            "detail": "TCP SYN from 192.168.1.20: TTL 64 (initial 64), window 64240, MSS 1460, options M,S,T,N,W",
+            "weight": 0.35,
+            "count": 1,
+            "first_seen": "2026-12-18T12:03:31.237Z",
+            "last_seen": "2026-12-18T12:03:31.237Z"
+          },
+          {
+            "kind": "ip_ttl",
+            "detail": "highest IPv4 TTL from 10.1.1.1 is 64 (initial 64)",
+            "weight": 0.1,
+            "count": 1,
+            "first_seen": "2026-12-18T12:03:31.232Z",
+            "last_seen": "2026-12-18T12:03:31.232Z"
+          },
+          {
+            "kind": "ip_ttl",
+            "detail": "highest IPv4 TTL from 192.168.1.20 is 64 (initial 64)",
+            "weight": 0.1,
+            "count": 1,
+            "first_seen": "2026-12-18T12:03:31.237Z",
+            "last_seen": "2026-12-18T12:03:31.237Z"
+          }
+        ],
+        "alternatives": [
+          {
+            "guess": "Windows",
+            "confidence": 0.35
+          },
+          {
+            "guess": "Unix-like",
+            "confidence": 0.19
+          }
+        ]
+      },
+      "dhcp_fingerprint": {
+        "vendor_class": "MSFT 5.0",
+        "parameter_request_list": [
+          1,
+          121,
+          3,
+          6,
+          15,
+          119,
+          252
+        ]
+      }
+    },
+    {
+      "id": "host:02:bd:8c:80:1b:a8",
+      "type": "host",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "kind": "l2_tx",
+          "detail": "sent 1 frames",
+          "weight": 0.9,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.236Z",
+          "last_seen": "2026-12-18T12:03:31.236Z"
+        }
+      ],
+      "mac": "02:bd:8c:80:1b:a8",
+      "location": "local",
+      "virtual": false,
+      "vlans": [
+        null
+      ],
+      "addresses": [
+        {
+          "address": "192.168.1.30",
+          "confidence": 0.7,
+          "evidence": [
+            {
+              "kind": "ip_src",
+              "detail": "source of 1 IPv4 packets from 192.168.1.30 (100% of them)",
+              "weight": 0.7,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.236Z",
+              "last_seen": "2026-12-18T12:03:31.236Z"
+            }
+          ],
+          "family": "ipv4",
+          "subnet": "subnet:192.168.1.0/24"
+        }
+      ],
+      "names": [
+        {
+          "name": "name-9de3",
+          "sources": [
+            "mdns"
+          ],
+          "confidence": 0.7,
+          "evidence": [
+            {
+              "kind": "mdns_a",
+              "detail": "mDNS answer \"name-9de3\" (192.168.1.30)",
+              "weight": 0.7,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.236Z",
+              "last_seen": "2026-12-18T12:03:31.236Z"
+            }
+          ]
+        }
+      ],
+      "roles": [],
+      "services": [
+        {
+          "name": "smb",
+          "proto": "tcp",
+          "port": 445,
+          "instance": "name-f34b",
+          "info": "name-1f1d",
+          "confidence": 0.7,
+          "evidence": [
+            {
+              "kind": "dnssd_srv",
+              "detail": "DNS-SD _smb._tcp instance \"name-f34b\" port 445",
+              "weight": 0.7,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.236Z",
+              "last_seen": "2026-12-18T12:03:31.236Z"
+            }
+          ]
+        }
+      ],
+      "addressing": {
+        "method": "static",
+        "confidence": 0.2,
+        "evidence": [
+          {
+            "kind": "no_dhcp",
+            "detail": "address in use, no DHCP exchange seen in 0 s of capture",
+            "weight": 0.2,
+            "count": 1,
+            "first_seen": "2026-12-18T12:03:31.232Z",
+            "last_seen": "2026-12-18T12:03:31.238Z"
+          }
+        ]
+      },
+      "os": null
+    },
+    {
+      "id": "host:02:d9:7b:7c:60:b1",
+      "type": "host",
+      "confidence": 0.98,
+      "evidence": [
+        {
+          "kind": "l2_tx",
+          "detail": "sent 3 frames",
+          "weight": 0.9,
+          "count": 3,
+          "first_seen": "2026-12-18T12:03:31.236Z",
+          "last_seen": "2026-12-18T12:03:31.236Z"
+        }
+      ],
+      "mac": "02:d9:7b:7c:60:b1",
+      "location": "local",
+      "virtual": false,
+      "vlans": [
+        null
+      ],
+      "addresses": [
+        {
+          "address": "192.168.1.40",
+          "confidence": 0.88,
+          "evidence": [
+            {
+              "kind": "ip_src",
+              "detail": "source of 3 IPv4 packets from 192.168.1.40 (100% of them)",
+              "weight": 0.7,
+              "count": 3,
+              "first_seen": "2026-12-18T12:03:31.236Z",
+              "last_seen": "2026-12-18T12:03:31.236Z"
+            }
+          ],
+          "family": "ipv4",
+          "subnet": "subnet:192.168.1.0/24"
+        }
+      ],
+      "names": [
+        {
+          "name": "name-19ee",
+          "sources": [
+            "llmnr",
+            "netbios"
+          ],
+          "confidence": 0.89,
+          "evidence": [
+            {
+              "kind": "nbns_reg",
+              "detail": "NetBIOS name \"name-19ee\" (192.168.1.40)",
+              "weight": 0.6,
+              "count": 2,
+              "first_seen": "2026-12-18T12:03:31.236Z",
+              "last_seen": "2026-12-18T12:03:31.236Z"
+            },
+            {
+              "kind": "llmnr_resp",
+              "detail": "LLMNR answer \"name-19ee\" (192.168.1.40)",
+              "weight": 0.55,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.236Z",
+              "last_seen": "2026-12-18T12:03:31.236Z"
+            }
+          ]
+        }
+      ],
+      "roles": [],
+      "services": [
+        {
+          "name": "smb",
+          "proto": "tcp",
+          "port": 445,
+          "instance": "name-19ee",
+          "confidence": 0.4,
+          "evidence": [
+            {
+              "kind": "nbns_server",
+              "detail": "NetBIOS file server name \"name-19ee\" (192.168.1.40)",
+              "weight": 0.4,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.236Z",
+              "last_seen": "2026-12-18T12:03:31.236Z"
+            }
+          ]
+        }
+      ],
+      "addressing": {
+        "method": "static",
+        "confidence": 0.2,
+        "evidence": [
+          {
+            "kind": "no_dhcp",
+            "detail": "address in use, no DHCP exchange seen in 0 s of capture",
+            "weight": 0.2,
+            "count": 1,
+            "first_seen": "2026-12-18T12:03:31.232Z",
+            "last_seen": "2026-12-18T12:03:31.238Z"
+          }
+        ]
+      },
+      "os": {
+        "guess": "Windows",
+        "confidence": 0.25,
+        "evidence": [
+          {
+            "kind": "ip_ttl",
+            "detail": "highest IPv4 TTL from 192.168.1.40 is 128 (initial 128)",
+            "weight": 0.15,
+            "count": 3,
+            "first_seen": "2026-12-18T12:03:31.236Z",
+            "last_seen": "2026-12-18T12:03:31.236Z"
+          }
+        ],
+        "alternatives": []
+      }
+    },
+    {
+      "id": "host:00:00:5e:00:01:0a",
+      "type": "host",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "kind": "l2_tx",
+          "detail": "sent 1 frames",
+          "weight": 0.9,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.238Z",
+          "last_seen": "2026-12-18T12:03:31.238Z"
+        }
+      ],
+      "mac": "00:00:5e:00:01:0a",
+      "location": "local",
+      "virtual": true,
+      "vlans": [
+        null
+      ],
+      "addresses": [],
+      "names": [],
+      "roles": [],
+      "services": [],
+      "addressing": null,
+      "os": null
+    },
+    {
+      "id": "host:00:00:5e:00:01:0b",
+      "type": "host",
+      "confidence": 0.9,
+      "evidence": [
+        {
+          "kind": "l2_tx",
+          "detail": "sent 1 frames",
+          "weight": 0.9,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.238Z",
+          "last_seen": "2026-12-18T12:03:31.238Z"
+        }
+      ],
+      "mac": "00:00:5e:00:01:0b",
+      "location": "local",
+      "virtual": true,
+      "vlans": [
+        null
+      ],
+      "addresses": [],
+      "names": [],
+      "roles": [],
+      "services": [],
+      "addressing": null,
+      "os": null
+    },
+    {
+      "id": "host:ip:192.0.2.15",
+      "type": "host",
+      "confidence": 0.5,
+      "evidence": [
+        {
+          "kind": "referenced",
+          "detail": "only known by address, from other hosts' configuration or traffic",
+          "weight": 0.5,
+          "count": 1
+        }
+      ],
+      "mac": null,
+      "location": "remote",
+      "virtual": false,
+      "vlans": [
+        null
+      ],
+      "addresses": [
+        {
+          "address": "192.0.2.15",
+          "confidence": 0.5,
+          "evidence": [
+            {
+              "kind": "referenced",
+              "detail": "address by which other hosts' configuration or traffic refers to this host",
+              "weight": 0.5,
+              "count": 1
+            }
+          ],
+          "family": "ipv4",
+          "subnet": null
+        }
+      ],
+      "names": [],
+      "roles": [
+        {
+          "role": "dns_server",
+          "subnet": "subnet:192.168.1.0/24",
+          "confidence": 0.5,
+          "evidence": [
+            {
+              "kind": "dhcp_dns",
+              "detail": "DHCP option 6 DNS server 192.0.2.15",
+              "weight": 0.5,
+              "count": 1,
+              "first_seen": "2026-12-18T12:03:31.234Z",
+              "last_seen": "2026-12-18T12:03:31.234Z"
+            }
+          ]
+        }
+      ],
+      "services": [],
+      "addressing": null,
+      "os": null
+    },
+    {
+      "id": "switch:stp:02:70:33:80:32:aa",
+      "type": "switch",
+      "confidence": 0.98,
+      "evidence": [
+        {
+          "kind": "stp_bpdu",
+          "detail": "RSTP BPDU from bridge 32768/02:70:33:80:32:aa, root 4096/02:8b:76:1c:55:86, cost 20000",
+          "weight": 0.75,
+          "count": 2,
+          "first_seen": "2026-12-18T12:03:31.233Z",
+          "last_seen": "2026-12-18T12:03:31.233Z"
+        },
+        {
+          "kind": "lldp_chassis",
+          "detail": "LLDP from chassis 02:70:33:80:32:aa \"name-40f5\" port eth1, capabilities bridge",
+          "weight": 0.85,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.233Z",
+          "last_seen": "2026-12-18T12:03:31.233Z"
+        }
+      ],
+      "seen": true,
+      "kind": "switch",
+      "name": "name-40f5",
+      "description": "name-998c",
+      "platform": null,
+      "bridge_id": "32768/02:70:33:80:32:aa",
+      "mac": "02:70:33:80:32:aa",
+      "management_address": "192.168.1.2",
+      "same_device_as": null
+    },
+    {
+      "id": "switch:stp:02:8b:76:1c:55:86",
+      "type": "switch",
+      "confidence": 0.54,
+      "evidence": [
+        {
+          "kind": "stp_root",
+          "detail": "root bridge 4096/02:8b:76:1c:55:86 announced by 02:70:33:80:32:aa at path cost 20000, never seen directly",
+          "weight": 0.4,
+          "count": 2,
+          "first_seen": "2026-12-18T12:03:31.233Z",
+          "last_seen": "2026-12-18T12:03:31.233Z"
+        }
+      ],
+      "seen": false,
+      "kind": "switch",
+      "name": null,
+      "description": null,
+      "platform": null,
+      "bridge_id": "4096/02:8b:76:1c:55:86",
+      "mac": "02:8b:76:1c:55:86",
+      "management_address": null,
+      "same_device_as": null
+    },
+    {
+      "id": "switch:cdp:name-73b6",
+      "type": "switch",
+      "confidence": 0.85,
+      "evidence": [
+        {
+          "kind": "cdp_device",
+          "detail": "CDP from chassis name-73b6 \"name-73b6\" port GigabitEthernet0/1, capabilities bridge",
+          "weight": 0.85,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.233Z",
+          "last_seen": "2026-12-18T12:03:31.233Z"
+        }
+      ],
+      "seen": true,
+      "kind": "switch",
+      "name": "name-73b6",
+      "description": null,
+      "platform": "name-684a",
+      "bridge_id": null,
+      "mac": "02:73:fd:b3:32:67",
+      "management_address": "192.168.1.2",
+      "same_device_as": null
+    },
+    {
+      "id": "router:192.0.2.195",
+      "type": "router",
+      "confidence": 0.4,
+      "evidence": [
+        {
+          "kind": "ospf_neighbor",
+          "detail": "router id 192.0.2.195 listed as neighbor in hellos from 203.0.113.36, never seen itself",
+          "weight": 0.4,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.238Z",
+          "last_seen": "2026-12-18T12:03:31.238Z"
+        }
+      ],
+      "seen": false,
+      "router_id": "192.0.2.195",
+      "protocols": [
+        "ospf"
+      ],
+      "ospf_area": "0.0.0.0"
+    },
+    {
+      "id": "vrrp:10",
+      "type": "vrrp_group",
+      "confidence": 0.8,
+      "evidence": [
+        {
+          "kind": "vrrp_advert",
+          "detail": "VRRPv2 advertisement VRID 10 from 10.0.0.2, priority 150",
+          "weight": 0.8,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.238Z",
+          "last_seen": "2026-12-18T12:03:31.238Z"
+        }
+      ],
+      "vrid": 10,
+      "vlan": null,
+      "virtual_addresses": [
+        "10.0.0.254"
+      ],
+      "members": [
+        {
+          "host": "host:ip:10.0.0.2",
+          "address": "10.0.0.2",
+          "priority": 150,
+          "last_advert": "2026-12-18T12:03:31.238Z",
+          "state": "master"
+        }
+      ]
+    },
+    {
+      "id": "vrrp:11",
+      "type": "vrrp_group",
+      "confidence": 0.8,
+      "evidence": [
+        {
+          "kind": "vrrp_advert",
+          "detail": "VRRPv3 advertisement VRID 11 from 10.0.0.3, priority 100",
+          "weight": 0.8,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.238Z",
+          "last_seen": "2026-12-18T12:03:31.238Z"
+        }
+      ],
+      "vrid": 11,
+      "vlan": null,
+      "virtual_addresses": [
+        "10.0.0.253",
+        "10.0.0.252"
+      ],
+      "members": [
+        {
+          "host": "host:ip:10.0.0.3",
+          "address": "10.0.0.3",
+          "priority": 100,
+          "last_advert": "2026-12-18T12:03:31.238Z",
+          "state": "master"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "segment:vlan10",
+      "to": "vlan:10",
+      "kind": "in_vlan",
+      "confidence": 0.9,
+      "evidence": []
+    },
+    {
+      "from": "segment:vlan20",
+      "to": "vlan:20",
+      "kind": "in_vlan",
+      "confidence": 0.9,
+      "evidence": []
+    },
+    {
+      "from": "host:02:b4:db:c6:f0:c2",
+      "to": "segment:untagged",
+      "kind": "attached_to",
+      "confidence": 0.99,
+      "evidence": []
+    },
+    {
+      "from": "host:02:b4:db:c6:f0:c2",
+      "to": "subnet:192.168.1.0/24",
+      "kind": "member_of",
+      "confidence": 0.91,
+      "evidence": []
+    },
+    {
+      "from": "host:02:b4:db:c6:f0:c2",
+      "to": "subnet:192.168.1.0/24",
+      "kind": "gateway_of",
+      "confidence": 0.93,
+      "evidence": [
+        {
+          "kind": "offlink_dst_mac",
+          "detail": "100% of frames to 1 off-subnet addresses go to this MAC",
+          "weight": 0.75,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.237Z",
+          "last_seen": "2026-12-18T12:03:31.237Z"
+        },
+        {
+          "kind": "dhcp_router",
+          "detail": "DHCP option 3 router 192.168.1.1",
+          "weight": 0.7,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.234Z",
+          "last_seen": "2026-12-18T12:03:31.234Z"
+        }
+      ]
+    },
+    {
+      "from": "host:02:b4:db:c6:f0:c2",
+      "to": "subnet:2001:db8:a4c6:ad1b::/64",
+      "kind": "gateway_of",
+      "confidence": 0.7,
+      "evidence": [
+        {
+          "kind": "ra_router",
+          "detail": "IPv6 router advertisement from fe80::2ce0:1d29:b7b0:77ce, router lifetime 1800 s",
+          "weight": 0.7,
+          "count": 1,
+          "first_seen": "2026-12-18T12:03:31.237Z",
+          "last_seen": "2026-12-18T12:03:31.237Z"
+        }
+      ]
+    },
+    {
+      "from": "host:02:ed:8e:59:ac:31",
+      "to": "segment:untagged",
+      "kind": "attached_to",
+      "confidence": 0.97,
+      "evidence": []
+    },
+    {
+      "from": "host:02:ed:8e:59:ac:31",
+      "to": "subnet:10.0.0.0/24",
+      "kind": "member_of",
+      "confidence": 0.84,
+      "evidence": []
+    },
+    {
+      "from": "host:ip:10.0.0.2",
+      "to": "segment:untagged",
+      "kind": "attached_to",
+      "confidence": 0.6,
+      "evidence": []
+    },
+    {
+      "from": "host:ip:10.0.0.2",
+      "to": "subnet:10.0.0.0/24",
+      "kind": "member_of",
+      "confidence": 0.6,
+      "evidence": []
+    },
+    {
+      "from": "host:ip:10.0.0.3",
+      "to": "segment:untagged",
+      "kind": "attached_to",
+      "confidence": 0.6,
+      "evidence": []
+    },
+    {
+      "from": "host:ip:10.0.0.3",
+      "to": "subnet:10.0.0.0/24",
+      "kind": "member_of",
+      "confidence": 0.6,
+      "evidence": []
+    },
+    {
+      "from": "host:ip:10.0.0.252",
+      "to": "segment:untagged",
+      "kind": "attached_to",
+      "confidence": 0,
+      "evidence": []
+    },
+    {
+      "from": "host:ip:10.0.0.252",
+      "to": "subnet:10.0.0.0/24",
+      "kind": "member_of",
+      "confidence": 0.3,
+      "evidence": []
+    },
+    {
+      "from": "host:ip:10.0.0.253",
+      "to": "segment:untagged",
+      "kind": "attached_to",
+      "confidence": 0,
+      "evidence": []
+    },
+    {
+      "from": "host:ip:10.0.0.253",
+      "to": "subnet:10.0.0.0/24",
+      "kind": "member_of",
+      "confidence": 0.3,
+      "evidence": []
+    },
+    {
+      "from": "host:ip:10.0.0.254",
+      "to": "segment:untagged",
+      "kind": "attached_to",
+      "confidence": 0,
+      "evidence": []
+    },
+    {
+      "from": "host:ip:10.0.0.254",
+      "to": "subnet:10.0.0.0/24",
+      "kind": "member_of",
+      "confidence": 0.3,
+      "evidence": []
+    },
+    {
+      "from": "host:02:2c:53:d7:ef:37",
+      "to": "segment:untagged",
+      "kind": "attached_to",
+      "confidence": 0.99,
+      "evidence": []
+    },
+    {
+      "from": "host:02:2c:53:d7:ef:37",
+      "to": "subnet:192.168.1.0/24",
+      "kind": "member_of",
+      "confidence": 0.99,
+      "evidence": []
+    },
+    {
+      "from": "host:02:2c:53:d7:ef:37",
+      "to": "subnet:10.0.10.0/24@vlan10",
+      "kind": "member_of",
+      "confidence": 0.85,
+      "evidence": []
+    },
+    {
+      "from": "host:02:bd:8c:80:1b:a8",
+      "to": "segment:untagged",
+      "kind": "attached_to",
+      "confidence": 0.9,
+      "evidence": []
+    },
+    {
+      "from": "host:02:bd:8c:80:1b:a8",
+      "to": "subnet:192.168.1.0/24",
+      "kind": "member_of",
+      "confidence": 0.7,
+      "evidence": []
+    },
+    {
+      "from": "host:02:d9:7b:7c:60:b1",
+      "to": "segment:untagged",
+      "kind": "attached_to",
+      "confidence": 0.98,
+      "evidence": []
+    },
+    {
+      "from": "host:02:d9:7b:7c:60:b1",
+      "to": "subnet:192.168.1.0/24",
+      "kind": "member_of",
+      "confidence": 0.88,
+      "evidence": []
+    },
+    {
+      "from": "host:00:00:5e:00:01:0a",
+      "to": "segment:untagged",
+      "kind": "attached_to",
+      "confidence": 0.9,
+      "evidence": []
+    },
+    {
+      "from": "host:00:00:5e:00:01:0b",
+      "to": "segment:untagged",
+      "kind": "attached_to",
+      "confidence": 0.9,
+      "evidence": []
+    },
+    {
+      "from": "switch:stp:02:70:33:80:32:aa",
+      "to": "segment:untagged",
+      "kind": "bridges",
+      "confidence": 0.98,
+      "evidence": []
+    },
+    {
+      "from": "switch:stp:02:8b:76:1c:55:86",
+      "to": "segment:untagged",
+      "kind": "bridges",
+      "confidence": 0.54,
+      "evidence": []
+    },
+    {
+      "from": "switch:cdp:name-73b6",
+      "to": "segment:untagged",
+      "kind": "bridges",
+      "confidence": 0.85,
+      "evidence": []
+    }
+  ],
+  "notes": [
+    "The observer is on a switched port: only broadcast, multicast and its own unicast traffic are visible. Unicast between other hosts was not observed."
+  ]
+}

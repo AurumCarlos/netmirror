@@ -1,0 +1,26 @@
+{
+  "topology": "02-home-services",
+  "description": "Home network with mDNS/DNS-SD, SSDP, NetBIOS and LLMNR devices; observer on an ordinary switch port.",
+  "min_f1": 0.75,
+  "subnets": [
+    { "cidr": "192.168.50.0/24", "vlan": null, "location": "local" }
+  ],
+  "vlans": [],
+  "hosts": [
+    { "mac": "02:00:00:02:00:01", "addresses": ["192.168.50.1"], "names": [],
+      "roles": [ { "role": "gateway", "subnet": "192.168.50.0/24" }, { "role": "dhcp_server" }, { "role": "dns_server" } ],
+      "services": [] },
+    { "mac": "02:00:00:02:00:10", "addresses": ["192.168.50.110"], "names": ["macbook-air"], "roles": [], "services": [] },
+    { "mac": "02:00:00:02:00:20", "addresses": ["192.168.50.20"], "names": ["diskstation"], "roles": [],
+      "services": [ { "proto": "tcp", "port": 445 }, { "proto": "tcp", "port": 5000 } ] },
+    { "mac": "02:00:00:02:00:30", "addresses": ["192.168.50.130"], "names": ["officejet"], "roles": [],
+      "services": [ { "proto": "tcp", "port": 631 }, { "proto": "tcp", "port": 515 } ] },
+    { "mac": "02:00:00:02:00:40", "addresses": ["192.168.50.140"], "names": ["bravia-tv"], "roles": [],
+      "services": [ { "proto": "tcp", "port": 8008, "name": "upnp:MediaRenderer" } ] },
+    { "mac": "02:00:00:02:00:50", "addresses": ["192.168.50.150"], "names": ["desktop-7k2m"], "roles": [], "services": [] }
+  ],
+  "remote_hosts": [],
+  "switches": [],
+  "vrrp_groups": [],
+  "routers": []
+}

@@ -80,6 +80,8 @@ struct station {
 	struct seen tx, rx;
 	uint64_t tx_unicast, rx_unicast;
 	uint64_t outgoing; /* frames marked outgoing by the capture (SLL) */
+	uint64_t l2ctl_tx; /* frames sent to bridge-local groups (STP, LLDP, CDP) */
+	uint64_t stp_tx;   /* of which STP BPDUs */
 	int untagged;
 	int nvid;
 	uint16_t vid[NM_MAXVID];

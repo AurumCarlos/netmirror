@@ -499,7 +499,7 @@ static void infer_subnets(struct ctx *c)
 		}
 		if (!ips.n)
 			continue;
-		qsort(ips.v, ips.n, sizeof(uint32_t), cmp_u32);
+		nm_qsort(ips.v, ips.n, sizeof(uint32_t), cmp_u32);
 		size_t i = 0;
 		while (i < ips.n) {
 			uint32_t net24 = ips.v[i] & 0xffffff00u;
@@ -598,6 +598,40 @@ static int is_vrrp_mac(const uint8_t *m)
 	return m[0] == 0 && m[1] == 0 && m[2] == 0x5e && m[3] == 0 && (m[4] == 1 || m[4] == 2);
 }
 
+/* The MAC that sent most of an address's packets, ignoring VRRP virtual MACs:
+ * a VRRP master sends its advertisements from the virtual MAC with its own
+ * real address as source, which must not bind that address to the group. */
+static const struct macref *top_real_mac(const struct macref *r, double *share)
+{
+	const struct macref *best = NULL;
+	uint64_t total = 0;
+	for (int i = 0; i < NM_MACREF; i++) {
+		if (!r[i].count || is_vrrp_mac(r[i].mac))
+			continue;
+		total += r[i].count;
+		if (!best || r[i].count > best->count)
+			best = &r[i];
+	}
+	*share = best && total ? (double)best->count / (double)total : 0;
+	return best;
+}
+
+/* A MAC that only ever sent bridge control frames (BPDUs, or LLDP/CDP
+ * describing a bridge) and received nothing is a switch port, not a host: it is
+ * described by the switch entity instead. */
+static int is_switch_port(const struct obs *o, const struct station *st)
+{
+	if (!st->tx.count || st->l2ctl_tx != st->tx.count || st->rx.count)
+		return 0;
+	if (st->stp_tx)
+		return 1;
+	for (size_t i = 0; i < o->lldp.n; i++)
+		if (!memcmp(o->lldp.v[i].src_mac, st->mac, 6) &&
+		    (o->lldp.v[i].caps & (CAPN_BRIDGE | CAPN_AP)))
+			return 1;
+	return 0;
+}
+
 static void infer_hosts(struct ctx *c)
 {
 	const struct obs *o = c->o;
@@ -605,6 +639,8 @@ static void infer_hosts(struct ctx *c)
 	for (size_t i = 0; i < o->st.n; i++) {
 		const struct station *st = &o->st.v[i];
 		if (mac_is_multicast(st->mac) || mac_is_zero(st->mac))
+			continue;
+		if (is_switch_port(o, st))
 			continue;
 		struct host *h = host_new(c);
 		h->has_mac = 1;
@@ -639,7 +675,7 @@ static void infer_hosts(struct ctx *c)
 			}
 		}
 		double share;
-		const struct macref *top = macref_top(f->src_mac, &share);
+		const struct macref *top = top_real_mac(f->src_mac, &share);
 		if (top && f->as_src.count) {
 			struct host *h = host_by_mac(c, top->mac);
 			if (h) {
@@ -676,7 +712,7 @@ static void infer_hosts(struct ctx *c)
 			}
 		}
 		double share;
-		const struct macref *top = macref_top(f->src_mac, &share);
+		const struct macref *top = top_real_mac(f->src_mac, &share);
 		if (top && f->as_src.count) {
 			struct host *h = host_by_mac(c, top->mac);
 			if (h) {
@@ -801,10 +837,16 @@ static void infer_names_services(struct ctx *c)
 
 	for (size_t i = 0; i < o->svcs.n; i++) {
 		const struct svc_fact *f = &o->svcs.v[i];
-		struct host *h = host_for_fact(c, f->vid, f->has_mac && f->src != SS_DNSSD, f->mac, 1,
-					       f->ip4);
-		if (!h && f->has_mac)
-			h = host_by_mac(c, f->mac);
+		struct host *h;
+		if (f->src == SS_TCP && !on_link(c, f->vid, f->ip4) && vid_has_subnets(c, f->vid)) {
+			/* a SYN-ACK from an off-link address: the listener is the remote
+			 * host, the source MAC only the router that forwarded it */
+			h = host_for_ip(c, f->vid, f->ip4);
+		} else {
+			h = host_for_fact(c, f->vid, f->has_mac && f->src != SS_DNSSD, f->mac, 1, f->ip4);
+			if (!h && f->has_mac)
+				h = host_by_mac(c, f->mac);
+		}
 		if (!h)
 			continue;
 		char name[96], proto[8] = "tcp";
@@ -844,7 +886,7 @@ static void infer_names_services(struct ctx *c)
 		if (f->src == SS_TCP) {
 			for (size_t k = 0; k < h->services.n; k++) {
 				struct claim *x = &h->services.v[k];
-				if ((uint16_t)json_get_num(x->attrs, "port", -1) == port &&
+				if (json_get_num(x->attrs, "port", -1) == (double)port &&
 				    !strcmp(json_get_str(x->attrs, "proto") ? json_get_str(x->attrs, "proto") : "", "tcp")) {
 					snprintf(key, sizeof(key), "%s", x->key);
 					break;
@@ -1402,7 +1444,16 @@ static void infer_l2_and_routing(struct ctx *c)
 		fmt_ip4(a, f->src_ip);
 		ev_add(&g->e, "vrrp_advert", W_VRRP_ADVERT, &f->s, "VRRPv%u advertisement VRID %u from %s, priority %u",
 		       f->version, f->vrid, a, f->prio);
-		struct host *h = host_by_mac(c, f->src_mac);
+		/* the advertisement comes from the virtual MAC: the router is the
+		 * owner of the source address */
+		struct host *h = on_link(c, f->vid, f->src_ip) ? host_by_ip(c, f->vid, f->src_ip) : NULL;
+		if (h && h->is_virtual)
+			h = NULL;
+		if (!h) {
+			h = host_by_mac(c, f->src_mac);
+			if (h && h->is_virtual)
+				h = NULL;
+		}
 		if (!h)
 			h = host_for_ip(c, f->vid, f->src_ip);
 		host_id(h);
@@ -1716,7 +1767,22 @@ static void emit_host(struct ctx *c, struct json *ents, struct host *h)
 	}
 
 	struct json *addrs = json_set(e, "addresses", json_arr());
-	qsort(h->ip4.v, h->ip4.n, sizeof(struct claim), claim_cmp);
+	if (!h->has_mac) {
+		/* the address that identifies a host known only by reference: as
+		 * sure as the best thing said about the host */
+		double w = 0;
+		for (size_t i = 0; i < h->roles.n; i++)
+			w = fmax(w, evl_conf(&h->roles.v[i].e));
+		for (size_t i = 0; i < h->services.n; i++)
+			w = fmax(w, evl_conf(&h->services.v[i].e));
+		for (size_t i = 0; i < h->names.n; i++)
+			w = fmax(w, evl_conf(&h->names.v[i].e));
+		for (size_t i = 0; i < h->ip4.n; i++)
+			if (!h->ip4.v[i].e.v.n)
+				ev_add(&h->ip4.v[i].e, "referenced", w > 0 ? w : 0.3, NULL,
+				       "address by which other hosts' configuration or traffic refers to this host");
+	}
+	nm_qsort(h->ip4.v, h->ip4.n, sizeof(struct claim), claim_cmp);
 	for (size_t i = 0; i < h->ip4.n; i++) {
 		struct claim *cl = &h->ip4.v[i];
 		struct json *ao = claim_obj(cl, "address");
@@ -1732,20 +1798,20 @@ static void emit_host(struct ctx *c, struct json *ents, struct host *h)
 			s->members++;
 		}
 	}
-	qsort(h->ip6.v, h->ip6.n, sizeof(struct claim), claim_cmp);
+	nm_qsort(h->ip6.v, h->ip6.n, sizeof(struct claim), claim_cmp);
 	for (size_t i = 0; i < h->ip6.n; i++) {
 		struct json *ao = claim_obj(&h->ip6.v[i], "address");
 		json_set(ao, "family", json_str("ipv6"));
 		json_push(addrs, ao);
 	}
 	struct json *names = json_set(e, "names", json_arr());
-	qsort(h->names.v, h->names.n, sizeof(struct claim), claim_cmp);
+	nm_qsort(h->names.v, h->names.n, sizeof(struct claim), claim_cmp);
 	for (size_t i = 0; i < h->names.n; i++) {
 		struct json *no = claim_obj(&h->names.v[i], NULL);
 		json_push(names, no);
 	}
 	struct json *roles = json_set(e, "roles", json_arr());
-	qsort(h->roles.v, h->roles.n, sizeof(struct claim), claim_cmp);
+	nm_qsort(h->roles.v, h->roles.n, sizeof(struct claim), claim_cmp);
 	for (size_t i = 0; i < h->roles.n; i++) {
 		struct claim *cl = &h->roles.v[i];
 		json_push(roles, claim_obj(cl, NULL));
@@ -1755,17 +1821,17 @@ static void emit_host(struct ctx *c, struct json *ents, struct host *h)
 			link_add(c, h->id, sid, "gateway_of", evl_conf(&cl->e), evl_json(&cl->e));
 	}
 	struct json *svcs = json_set(e, "services", json_arr());
-	qsort(h->services.v, h->services.n, sizeof(struct claim), claim_cmp);
+	nm_qsort(h->services.v, h->services.n, sizeof(struct claim), claim_cmp);
 	for (size_t i = 0; i < h->services.n; i++)
 		json_push(svcs, claim_obj(&h->services.v[i], NULL));
 	if (h->addressing.n) {
-		qsort(h->addressing.v, h->addressing.n, sizeof(struct claim), claim_cmp);
+		nm_qsort(h->addressing.v, h->addressing.n, sizeof(struct claim), claim_cmp);
 		json_set(e, "addressing", claim_obj(&h->addressing.v[0], "method"));
 	} else {
 		json_set(e, "addressing", json_null());
 	}
 	if (h->os.n) {
-		qsort(h->os.v, h->os.n, sizeof(struct claim), claim_cmp);
+		nm_qsort(h->os.v, h->os.n, sizeof(struct claim), claim_cmp);
 		struct json *os = claim_obj(&h->os.v[0], "guess");
 		struct json *alt = json_set(os, "alternatives", json_arr());
 		for (size_t i = 1; i < h->os.n; i++) {
@@ -1979,7 +2045,7 @@ struct json *nm_infer(const struct obs *o, const char *salt_hex)
 		evl_free(&ev);
 	}
 	/* hosts */
-	qsort(c.hosts.v, c.hosts.n, sizeof(struct host *), host_cmp);
+	nm_qsort(c.hosts.v, c.hosts.n, sizeof(struct host *), host_cmp);
 	for (size_t i = 0; i < c.hosts.n; i++)
 		emit_host(&c, ents, c.hosts.v[i]);
 	/* gateway per subnet (best gateway role) */

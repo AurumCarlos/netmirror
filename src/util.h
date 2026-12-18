@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define NM_VERSION "0.1.0"
@@ -27,6 +28,13 @@ void *xreallocarray(void *p, size_t n, size_t sz);
 char *xstrdup(const char *s);
 char *xstrndup(const char *s, size_t n);
 char *xasprintf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+
+/* qsort that accepts an empty (possibly NULL) array */
+static inline void nm_qsort(void *base, size_t n, size_t sz, int (*cmp)(const void *, const void *))
+{
+	if (n > 1)
+		qsort(base, n, sz, cmp);
+}
 
 /* Growable array: struct { T *v; size_t n, cap; } */
 #define VEC(T) struct { T *v; size_t n, cap; }
@@ -67,7 +75,7 @@ void sb_putc(struct sb *b, char c);
 void sb_puts(struct sb *b, const char *s);
 void sb_putn(struct sb *b, const char *s, size_t n);
 void sb_printf(struct sb *b, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
-void sb_vprintf(struct sb *b, const char *fmt, va_list ap);
+void sb_vprintf(struct sb *b, const char *fmt, va_list ap) __attribute__((format(printf, 2, 0)));
 /* Returns the string (never NULL) and leaves the builder empty. */
 char *sb_take(struct sb *b);
 static inline const char *sb_str(const struct sb *b) { return b->s ? b->s : ""; }

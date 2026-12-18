@@ -10,6 +10,9 @@
 #include <unistd.h>
 
 static void vmsg(const char *kind, const char *fmt, va_list ap, int with_errno)
+	__attribute__((format(printf, 2, 0)));
+
+static void vmsg(const char *kind, const char *fmt, va_list ap, int with_errno)
 {
 	int e = errno;
 	fprintf(stderr, "netmirror: %s", kind);

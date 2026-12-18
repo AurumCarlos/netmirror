@@ -1,0 +1,28 @@
+{
+  "topology": "05-vlans-double-nat",
+  "description": "Two VLANs on a tagged trunk, one router with the same MAC on both, DHCP pointing at the ISP box DNS behind a double NAT; IoT devices with SSDP and mDNS.",
+  "min_f1": 0.7,
+  "subnets": [
+    { "cidr": "192.168.10.0/24", "vlan": 10, "location": "local" },
+    { "cidr": "192.168.20.0/24", "vlan": 20, "location": "local" }
+  ],
+  "vlans": [10, 20],
+  "hosts": [
+    { "mac": "02:00:00:05:00:01", "addresses": ["192.168.10.1", "192.168.20.1"], "names": [],
+      "roles": [ { "role": "gateway", "subnet": "192.168.10.0/24" }, { "role": "gateway", "subnet": "192.168.20.0/24" },
+                 { "role": "dhcp_server" } ], "services": [] },
+    { "mac": "02:00:00:05:10:10", "addresses": ["192.168.10.110"], "names": ["work-laptop"], "roles": [], "services": [] },
+    { "mac": "02:00:00:05:10:11", "addresses": ["192.168.10.111"], "names": ["gaming-pc"], "roles": [], "services": [] },
+    { "mac": "02:00:00:05:20:10", "addresses": ["192.168.20.110"], "names": ["ipcam-01"], "roles": [],
+      "services": [ { "proto": "tcp", "port": 80, "name": "upnp:Basic" } ] },
+    { "mac": "02:00:00:05:20:11", "addresses": ["192.168.20.111"], "names": ["speaker"], "roles": [],
+      "services": [ { "proto": "tcp", "port": 8009 } ] },
+    { "mac": "02:00:00:05:20:50", "addresses": ["192.168.20.50"], "names": [], "roles": [], "services": [] }
+  ],
+  "remote_hosts": [
+    { "address": "192.168.0.1", "roles": [ { "role": "dns_server" } ] }
+  ],
+  "switches": [],
+  "vrrp_groups": [],
+  "routers": []
+}

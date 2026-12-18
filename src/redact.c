@@ -244,6 +244,22 @@ static int is_word(int c)
 	return isalnum(c) || c == '-' || c == '_';
 }
 
+/* True when s[i] follows an identifier prefix such as "host:" or "host:ip:":
+ * a run of letters, not all of them hex digits, then a colon. */
+static int after_prefix(const char *s, size_t i)
+{
+	if (i < 2 || s[i - 1] != ':')
+		return 0;
+	size_t k = i - 1;
+	int nonhex = 0;
+	while (k > 0 && isalpha((unsigned char)s[k - 1])) {
+		if (!isxdigit((unsigned char)s[k - 1]))
+			nonhex = 1;
+		k--;
+	}
+	return nonhex && k < i - 1;
+}
+
 /* Rewrites one string. */
 static char *redact_str(struct rctx *r, const char *s)
 {
@@ -253,7 +269,7 @@ static char *redact_str(struct rctx *r, const char *s)
 	for (size_t i = 0; i < n;) {
 		int prev = i ? (unsigned char)s[i - 1] : 0;
 		/* MAC aa:bb:cc:dd:ee:ff */
-		if (i + 17 <= n && !(prev && (ishex(prev) || prev == ':'))) {
+		if (i + 17 <= n && (!(prev && (ishex(prev) || prev == ':')) || after_prefix(s, i))) {
 			int ok = 1;
 			for (int k = 0; k < 17 && ok; k++) {
 				char ch = s[i + k];
@@ -277,7 +293,8 @@ static char *redact_str(struct rctx *r, const char *s)
 		}
 		/* IPv4 / IPv6 tokens */
 		if ((isxdigit((unsigned char)s[i]) || s[i] == ':') &&
-		    !(prev && (isxdigit(prev) || prev == ':' || prev == '.' || isalpha(prev)))) {
+		    (!(prev && (isxdigit(prev) || prev == ':' || prev == '.' || isalpha(prev))) ||
+		     (after_prefix(s, i) && s[i] != ':'))) {
 			size_t j = i;
 			int colons = 0, dots = 0;
 			while (j < n && (isxdigit((unsigned char)s[j]) || s[j] == ':' || s[j] == '.')) {
@@ -403,7 +420,7 @@ int nm_redact(struct json *model)
 		return -1;
 	}
 	collect_names(&r, model, "");
-	qsort(r.names.v, r.names.n, sizeof(char *), cmp_len_desc);
+	nm_qsort(r.names.v, r.names.n, sizeof(char *), cmp_len_desc);
 	json_remove(model, "redaction_salt");
 	walk(&r, model, NULL);
 	json_set(model, "redacted", json_bool(1));

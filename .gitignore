@@ -10,3 +10,4 @@
 !tests/data/*.pcap
 !tests/data/*.pcapng
 /out/
+/fuzz/*.log

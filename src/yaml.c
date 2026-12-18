@@ -80,7 +80,7 @@ static void scalar(struct sb *b, const struct json *j)
 	case J_NULL: sb_puts(b, "null"); break;
 	case J_BOOL: sb_puts(b, j->b ? "true" : "false"); break;
 	case J_NUM:
-		if (j->n == (double)(long long)j->n && fabs(j->n) < 1e15)
+		if (fabs(j->n) < 1e15 && j->n == (double)(long long)j->n)
 			sb_printf(b, "%lld", (long long)j->n);
 		else
 			sb_printf(b, "%.17g", j->n);

@@ -158,7 +158,7 @@ struct json *evl_json(const struct evl *e)
 	struct ev *tmp = xreallocarray(NULL, e->v.n ? e->v.n : 1, sizeof(*tmp));
 	if (e->v.n)
 		memcpy(tmp, e->v.v, e->v.n * sizeof(*tmp));
-	qsort(tmp, e->v.n, sizeof(*tmp), ev_cmp);
+	nm_qsort(tmp, e->v.n, sizeof(*tmp), ev_cmp);
 	for (size_t i = 0; i < e->v.n; i++) {
 		const struct ev *x = &tmp[i];
 		struct json *o = json_push(a, json_obj());

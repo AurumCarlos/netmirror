@@ -629,7 +629,7 @@ void json_escape(struct sb *b, const char *s)
 
 static void fmt_num(struct sb *b, double n)
 {
-	if (n == (double)(long long)n && fabs(n) < 1e15) {
+	if (fabs(n) < 1e15 && n == (double)(long long)n) {
 		sb_printf(b, "%lld", (long long)n);
 		return;
 	}

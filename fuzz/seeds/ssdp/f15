@@ -1,0 +1,9 @@
+NOTIFY * HTTP/1.1
+HOST: 239.255.255.250:1900
+CACHE-CONTROL: max-age=1800
+LOCATION: http://192.168.1.1:49152/rootDesc.xml
+NT: urn:schemas-upnp-org:device:InternetGatewayDevice:1
+NTS: ssdp:alive
+SERVER: Linux/5.4 UPnP/1.1 MiniUPnPd/2.2
+USN: uuid:1234::urn:schemas-upnp-org:device:InternetGatewayDevice:1
+

@@ -983,6 +983,14 @@ static void l2_account(struct fctx *c, int tagged)
 				s->tx_unicast++;
 			if (c->outgoing)
 				s->outgoing++;
+			static const uint8_t ieee[5] = { 0x01, 0x80, 0xc2, 0x00, 0x00 };
+			static const uint8_t cisco[5] = { 0x01, 0x00, 0x0c, 0xcc, 0xcc };
+			if ((!memcmp(c->dst, ieee, 5) && c->dst[5] < 0x10) ||
+			    (!memcmp(c->dst, cisco, 5) && (c->dst[5] & 0xfe) == 0xcc)) {
+				s->l2ctl_tx++;
+				if (c->dst[5] == 0x00 && c->dst[1] == 0x80)
+					s->stp_tx++;
+			}
 			if (!tagged) {
 				s->untagged = 1;
 			} else {

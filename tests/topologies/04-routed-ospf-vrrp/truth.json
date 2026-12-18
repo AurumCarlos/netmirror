@@ -1,0 +1,28 @@
+{
+  "topology": "04-routed-ospf-vrrp",
+  "description": "Two OSPF routers (one also RIPv2) on a LAN, a VRRP gateway address, a remote subnet behind r2, public DNS; observer on a mirror port.",
+  "min_f1": 0.75,
+  "subnets": [
+    { "cidr": "10.30.1.0/24", "vlan": null, "location": "local" },
+    { "cidr": "10.30.2.0/24", "vlan": null, "location": "remote" }
+  ],
+  "vlans": [],
+  "hosts": [
+    { "mac": "00:00:5e:00:01:1e", "virtual": true, "addresses": ["10.30.1.1"], "names": [],
+      "roles": [ { "role": "gateway", "subnet": "10.30.1.0/24" } ], "services": [] },
+    { "mac": "02:00:00:04:00:02", "addresses": ["10.30.1.2"], "names": [],
+      "roles": [ { "role": "router" }, { "role": "gateway", "subnet": "10.30.1.0/24" } ], "services": [],
+      "note": "VRRP master: it answers for 10.30.1.1 and forwards all off-link traffic from its own MAC" },
+    { "mac": "02:00:00:04:00:03", "addresses": ["10.30.1.3"], "names": [],
+      "roles": [ { "role": "router" } ], "services": [] },
+    { "mac": "02:00:00:04:00:10", "addresses": ["10.30.1.10"], "names": [], "roles": [],
+      "services": [ { "proto": "tcp", "port": 8080 } ] },
+    { "mac": "02:00:00:04:00:11", "addresses": ["10.30.1.11"], "names": [], "roles": [], "services": [] }
+  ],
+  "remote_hosts": [
+    { "address": "198.51.100.53", "roles": [ { "role": "dns_server" } ] }
+  ],
+  "switches": [],
+  "vrrp_groups": [ { "vrid": 30, "virtual_addresses": ["10.30.1.1"] } ],
+  "routers": []
+}

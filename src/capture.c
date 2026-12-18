@@ -7,6 +7,7 @@
 #include "util.h"
 
 #include <errno.h>
+#include <poll.h>
 #include <fcntl.h>
 #include <pcap/pcap.h>
 #include <signal.h>
@@ -36,6 +37,21 @@ static uint64_t now_ns(void)
 	struct timespec t;
 	clock_gettime(CLOCK_REALTIME, &t);
 	return (uint64_t)t.tv_sec * 1000000000ull + (uint64_t)t.tv_nsec;
+}
+
+struct cap_state {
+	struct pcapng_w *w;
+	int err;
+};
+
+static void on_packet(u_char *user, const struct pcap_pkthdr *h, const u_char *data)
+{
+	struct cap_state *cs = (struct cap_state *)user;
+	if (cs->err)
+		return;
+	uint64_t ts = (uint64_t)h->ts.tv_sec * 1000000000ull + (uint64_t)h->ts.tv_usec;
+	if (pcapng_w_packet(cs->w, ts, data, h->caplen, h->len) != 0)
+		cs->err = 1;
 }
 
 int nm_capture(const struct capture_opts *o)
@@ -84,6 +100,11 @@ int nm_capture(const struct capture_opts *o)
 		}
 	}
 	int capfd = pcap_get_selectable_fd(p);
+	if (capfd < 0 || pcap_setnonblock(p, 1, errbuf) != 0) {
+		nm_err("cannot poll the capture on %s: %s", o->iface, capfd < 0 ? "no selectable fd" : errbuf);
+		pcap_close(p);
+		return -1;
+	}
 	int lt = pcap_datalink(p);
 
 	/* Open the output while we may still hold privileges, give it to the
@@ -146,26 +167,36 @@ int nm_capture(const struct capture_opts *o)
 	}
 	double start = now_mono(), last_report = start;
 	int is_tty = isatty(STDERR_FILENO);
-	struct pcap_pkthdr *h;
-	const u_char *data;
+	struct cap_state cs = { &w, 0 };
 	int err = 0;
-	while (!stop_flag) {
-		if (o->duration > 0 && now_mono() - start >= o->duration)
+	while (!stop_flag && !cs.err) {
+		double now = now_mono();
+		if (o->duration > 0 && now - start >= o->duration)
 			break;
 		if (o->count && w.packets >= o->count)
 			break;
-		rc = pcap_next_ex(p, &h, &data);
-		if (rc == 1) {
-			uint64_t ts = (uint64_t)h->ts.tv_sec * 1000000000ull + (uint64_t)h->ts.tv_usec;
-			if (pcapng_w_packet(&w, ts, data, h->caplen, h->len) != 0) {
-				err = 1;
-				break;
-			}
-		} else if (rc == 0) {
-			/* timeout */
-		} else if (rc == PCAP_ERROR_BREAK) {
+		/* libpcap's own timeout may never fire on a quiet link (TPACKET_V3
+		 * starts it with the first packet): wait here, then drain */
+		int wait_ms = 200;
+		if (o->duration > 0) {
+			double left = o->duration - (now - start);
+			if (left * 1000 < wait_ms)
+				wait_ms = (int)(left * 1000) + 1;
+		}
+		struct pollfd pf = { .fd = capfd, .events = POLLIN };
+		rc = poll(&pf, 1, wait_ms);
+		if (rc < 0) {
+			if (errno == EINTR)
+				continue;
+			nm_perr("poll");
+			err = 1;
 			break;
-		} else {
+		}
+		int left = o->count ? (int)(o->count - w.packets) : -1;
+		rc = pcap_dispatch(p, left, on_packet, (u_char *)&cs);
+		if (rc == PCAP_ERROR_BREAK) {
+			break;
+		} else if (rc < 0) {
 			nm_err("capture error: %s", pcap_geterr(p));
 			err = 1;
 			break;
@@ -176,6 +207,8 @@ int nm_capture(const struct capture_opts *o)
 				last_report - start);
 		}
 	}
+	if (cs.err)
+		err = 1;
 	struct pcap_stat st;
 	memset(&st, 0, sizeof(st));
 	int have_stats = pcap_stats(p, &st) == 0;
