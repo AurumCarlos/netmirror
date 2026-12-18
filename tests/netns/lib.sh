@@ -308,14 +308,24 @@ frr() {
 	: >"$d/vtysh.conf"
 	chown -R frr:frr "$d" "/var/run/frr/$NM_PFX$ns"
 	local daemons="zebra"
+	# FRR >= 9: mgmtd holds the configuration of its back-end daemons
+	[ -x /usr/lib/frr/mgmtd ] && daemons="mgmtd zebra"
 	case $body in *"router ospf"*) daemons="$daemons ospfd" ;; esac
 	case $body in *"router rip"*) daemons="$daemons ripd" ;; esac
-	local dm
+	local dm cf
 	for dm in $daemons; do
-		bg "$ns" "frr-$ns-$dm" /usr/lib/frr/$dm -N "$NM_PFX$ns" -u frr -g frr -f "$d/frr.conf" \
+		# mgmtd back-ends (ripd in FRR 10, ...) take no configuration file
+		cf=()
+		/usr/lib/frr/$dm --help 2>&1 | grep -q -- '--config_file' && cf=(-f "$d/frr.conf")
+		bg "$ns" "frr-$ns-$dm" /usr/lib/frr/$dm -N "$NM_PFX$ns" -u frr -g frr "${cf[@]}" \
 			-i "/var/run/frr/$NM_PFX$ns/$dm.pid" --log stdout
 		sleep 0.5
 	done
+	if [ -x /usr/lib/frr/mgmtd ]; then
+		# hand the configuration to every daemon (idempotent for the others)
+		sleep 1
+		nsx "$ns" vtysh -N "$NM_PFX$ns" -f "$d/frr.conf" >"$LOGS/frr-$ns-vtysh.log" 2>&1 || true
+	fi
 }
 
 # gen NS NAME ARGS...  -- nmgen in the background

@@ -85,10 +85,13 @@ jobs:
       - name: Routing daemon logs
         if: always()
         run: |
+          /usr/lib/frr/zebra --version | head -1 || true
           for f in build/default/netns/*/log/frr-*.log; do
             [ -f "$f" ] || continue
             echo "== $f"
-            sudo tail -n 15 "$f"
+            sudo head -n 12 "$f"
+            echo "..."
+            sudo tail -n 4 "$f"
           done
       - name: Keep bench logs and models
         if: always()
